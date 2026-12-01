@@ -57,6 +57,7 @@ export default {
   if(!viewColumnNames.includes("review_reason"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN review_reason TEXT NOT NULL DEFAULT 'legacy_or_unverified'").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_program_config (id INTEGER PRIMARY KEY CHECK(id=1),config_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS founder_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('featured_post','announcement')),post_id TEXT,title TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','queued')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(kind,post_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS announcement_reads (user_id TEXT NOT NULL,announcement_id TEXT NOT NULL,read_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,announcement_id))").run();
   const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
   await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
   if (["/", "/health", "/api/health"].includes(path)) {
@@ -91,15 +92,26 @@ export default {
    if(path==="/api/notifications"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view notifications"},401,corsHeaders);
     const rows=await env.DB.prepare("SELECT n.id,n.type,n.post_id,n.message,n.created_at,n.read_at,u.username,u.display_name AS actor_display_name FROM notifications n JOIN users u ON u.id=n.actor_id WHERE n.recipient_id=? ORDER BY n.created_at DESC LIMIT 100").bind(user.id).all();
+    const announcements=await env.DB.prepare("SELECT a.id,a.title,a.body,a.created_at,r.read_at FROM founder_content a LEFT JOIN announcement_reads r ON r.announcement_id=a.id AND r.user_id=? WHERE a.kind='announcement' AND a.status='queued' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all();
+    const announcementItems=(announcements.results||[]).map(a=>({id:"announcement:"+a.id,type:"announcement",post_id:null,message:(a.title?a.title+": ":"")+a.body,created_at:a.created_at,read_at:a.read_at||null,username:"tikbook",actor_display_name:"TIKBOOK"}));
+    const allItems=[...(rows.results||[]),...announcementItems].sort((a,b)=>new Date(String(b.created_at||"").replace(" ","T")+"Z")-new Date(String(a.created_at||"").replace(" ","T")+"Z")).slice(0,120);
     const unread=await env.DB.prepare("SELECT COUNT(*) AS count FROM notifications WHERE recipient_id=? AND read_at IS NULL").bind(user.id).first();
+    const announcementUnread=announcementItems.filter(item=>!item.read_at).length;
     const grouped=await env.DB.prepare("SELECT type,COUNT(*) AS count FROM notifications WHERE recipient_id=? AND read_at IS NULL GROUP BY type").bind(user.id).all();
-    const unreadByType={};for(const item of grouped.results||[])unreadByType[item.type]=item.count;
-    return json({ok:true,notifications:rows.results||[],unreadCount:unread?.count||0,unreadByType},200,corsHeaders);
+    const unreadByType={};for(const item of grouped.results||[])unreadByType[item.type]=item.count;unreadByType.announcement=announcementUnread;
+    return json({ok:true,notifications:allItems,unreadCount:(unread?.count||0)+announcementUnread,unreadByType},200,corsHeaders);
    }
    if(path==="/api/notifications/read"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to update notifications"},401,corsHeaders);
     let body={};try{body=await request.json()}catch{}
-    if(body.all)await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE recipient_id=? AND read_at IS NULL").bind(user.id).run();else if(body.id)await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND recipient_id=?").bind(String(body.id),user.id).run();
+    if(body.all){
+     await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE recipient_id=? AND read_at IS NULL").bind(user.id).run();
+     await env.DB.prepare("INSERT OR IGNORE INTO announcement_reads(user_id,announcement_id) SELECT ?,id FROM founder_content WHERE kind='announcement' AND status='queued'").bind(user.id).run();
+    }else if(body.id){
+     const id=String(body.id);
+     if(id.startsWith("announcement:"))await env.DB.prepare("INSERT OR IGNORE INTO announcement_reads(user_id,announcement_id) SELECT ?,id FROM founder_content WHERE id=? AND kind='announcement' AND status='queued'").bind(user.id,id.slice(13)).run();
+     else await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND recipient_id=?").bind(id,user.id).run();
+    }
     return json({ok:true},200,corsHeaders);
    }
    if(path==="/api/stories"&&request.method==="GET"){
