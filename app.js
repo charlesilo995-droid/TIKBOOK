@@ -240,12 +240,12 @@ async function renderVerificationAdmin(){
 }
 async function renderProfile(){
  if(!currentUser){setPage("Your profile","Sign in to build your creator identity.");feed.replaceChildren();const box=el("section","profile-guest card");box.append(el("div","profile-guest-icon","◎"),el("h2","","Your creator space"),el("p","muted","Sign in to post videos and build your audience."));const b=el("button","primary-button","Sign in or join");b.addEventListener("click",()=>showAuth());box.append(b);feed.append(box);return}
- setPage("Profile","Your videos, posts and creator tools.");
+ setPage("Your profile","Your creator identity, audience and published content.");
  feed.replaceChildren(el("p","muted","Loading your profile…"));
  try{
   const d=await api("/api/users/"+encodeURIComponent(currentUser.username));
   if(!d.profile)throw new Error("Your profile could not be loaded. Please try again.");
-  const p=d.profile;feed.replaceChildren();const wrap=el("section","tiktok-profile");const profileTools=el("div","profile-tools-bar"),toolsLabel=el("strong","","Your creator menu"),menuButton=el("button","profile-menu-trigger","☰");menuButton.type="button";menuButton.setAttribute("aria-label","Open profile menu");menuButton.addEventListener("click",openProfileMenu);profileTools.append(toolsLabel,menuButton);wrap.append(profileTools);
+  const p=d.profile;feed.replaceChildren();const wrap=el("section","tiktok-profile");const profileTools=el("div","profile-tools-bar"),toolsLabel=el("strong","","CREATOR PROFILE"),menuButton=el("button","profile-menu-trigger","☰");menuButton.type="button";menuButton.setAttribute("aria-label","Open profile menu");menuButton.addEventListener("click",openProfileMenu);profileTools.append(toolsLabel,menuButton);wrap.append(profileTools);
   const cover=el("div","tiktok-profile-cover");if(p.cover_url){cover.style.backgroundImage="linear-gradient(180deg,#0001,#0005),url("+JSON.stringify(p.cover_url)+")"}wrap.append(cover);
   const avatar=el("div","avatar avatar-me tiktok-profile-avatar");setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
   const name=el("h2","tiktok-profile-name",p.display_name);if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
