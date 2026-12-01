@@ -17,7 +17,7 @@ async function verifyPassword(password, stored) {
   return actual.hash === expected;
 }
 function publicUser(row) {
-  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, isVerified: Boolean(row.is_verified), createdAt: row.created_at };
+  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, isVerified: Boolean(row.is_verified), createdAt: row.created_at, accountVisibility: row.account_visibility || "public", sellerEnabled: Boolean(row.seller_enabled) };
 }
 async function createSession(env, userId) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -30,7 +30,7 @@ async function authenticatedUser(request, env) {
   const match = (request.headers.get("authorization") || "").match(/^Bearer\s+([a-f0-9]{64})$/i);
   if (!match) return null;
   const tokenHash = await digest(match[1]);
-  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.is_verified, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
+  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.is_verified, u.created_at, u.account_visibility, u.seller_enabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
 }
 export default {
  async fetch(request, env) {
@@ -59,7 +59,7 @@ export default {
     return json({ok:true},200,corsHeaders);
    }
    if(path==="/api/stories"&&request.method==="GET"){
-    const rows=await env.DB.prepare("SELECT s.id,s.user_id,s.body,s.media_key,s.media_type,s.location,s.created_at,s.expires_at,u.username,u.display_name,u.avatar_key FROM stories s JOIN users u ON u.id=s.user_id WHERE s.expires_at>? ORDER BY s.created_at DESC LIMIT 100").bind(new Date().toISOString()).all();
+    const viewer=await authenticatedUser(request,env);const rows=await env.DB.prepare("SELECT s.id,s.user_id,s.body,s.media_key,s.media_type,s.location,s.created_at,s.expires_at,u.username,u.display_name,u.avatar_key FROM stories s JOIN users u ON u.id=s.user_id WHERE s.expires_at>? AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY s.created_at DESC LIMIT 100").bind(new Date().toISOString(),viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,stories:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/stories"&&request.method==="POST"){
@@ -101,7 +101,7 @@ export default {
    const hashtagRoute=path.match(/^\/api\/hashtags\/([a-z0-9_]{1,40})$/i);
    if(hashtagRoute&&request.method==="GET"){
     const tag=hashtagRoute[1].toLowerCase();
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id JOIN users u ON u.id=p.user_id WHERE h.tag=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(tag).all();
+    const viewer=await authenticatedUser(request,env);const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id JOIN users u ON u.id=p.user_id WHERE h.tag=? AND p.visibility='public' AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(tag,viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,tag,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/sounds"&&request.method==="GET"){
@@ -119,7 +119,7 @@ export default {
 
    if (path === "/api/posts" && request.method === "GET") {
     const viewer=await authenticatedUser(request,env);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) THEN 1 ELSE 0 END AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||null,viewer?.id||null).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) THEN 1 ELSE 0 END AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||null,viewer?.id||null,viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if (path === "/api/posts" && request.method === "POST") {
@@ -135,7 +135,7 @@ export default {
    const singlePostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)$/i);
    if(singlePostRoute&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env),id=singlePostRoute[1];
-    const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.visibility='public'").bind(viewer?.id||"",viewer?.id||"",id).first();
+    const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.visibility='public' AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?)").bind(viewer?.id||"",viewer?.id||"",id,viewer?.id||"",viewer?.id||"").first();
     if(!post)return json({ok:false,error:"Post not found or no longer public"},404,corsHeaders);
     return json({ok:true,post},200,corsHeaders);
    }
@@ -188,11 +188,12 @@ export default {
    if(path==="/api/profile"&&request.method==="PATCH"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to edit your profile"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
-    const displayName=String(body.displayName??user.display_name).trim(),bio=String(body.bio??user.bio??"").trim();
+    const displayName=String(body.displayName??user.display_name).trim(),bio=String(body.bio??user.bio??"").trim(),accountVisibility=String(body.accountVisibility??user.account_visibility??"public");
+    if(!["public","private","only_me"].includes(accountVisibility))return json({ok:false,error:"Choose Public, Private or Only me"},400,corsHeaders);
     if(displayName.length<2||displayName.length>50)return json({ok:false,error:"Display name must be 2–50 characters"},400,corsHeaders);
     if(bio.length>160)return json({ok:false,error:"Bio must be 160 characters or less"},400,corsHeaders); const avatarKey=body.avatarUrl===undefined?user.avatar_key:String(body.avatarUrl||"").trim(); if(avatarKey&&!avatarKey.startsWith("https://"))return json({ok:false,error:"Profile image must be an HTTPS URL"},400,corsHeaders);
-    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=? WHERE id=?").bind(displayName,bio,avatarKey||null,user.id).run();
-    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at FROM users WHERE id=?").bind(user.id).first();
+    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=?,account_visibility=? WHERE id=?").bind(displayName,bio,avatarKey||null,accountVisibility,user.id).run();
+    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id=?").bind(user.id).first();
     return json({ok:true,user:publicUser(updated)},200,corsHeaders);
    }
    const viewRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/view$/i);
@@ -210,26 +211,29 @@ export default {
     const viewer=await authenticatedUser(request,env),mode=new URL(request.url).searchParams.get("mode")||"for-you";
     if(mode==="following"&&!viewer)return json({ok:false,error:"Sign in to view your following feed"},401,corsHeaders);
     const base="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ";
-    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' ORDER BY ((((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.15+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0))+(3.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0)) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
+    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' AND (u.account_visibility IN ('public','private') OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(viewer.id,viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY ((((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.15+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0))+(3.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0)) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/reels"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,reels:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/discover"&&request.method==="GET"){
     const q=(new URL(request.url).searchParams.get("q")||"").trim().slice(0,80),pattern="%"+q+"%",viewer=await authenticatedUser(request,env);
     const users=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.bio,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,EXISTS(SELECT 1 FROM follows f WHERE f.followed_id=u.id AND f.follower_id=?) AS followed FROM users u WHERE (?='' OR u.username LIKE ? OR u.display_name LIKE ? OR u.bio LIKE ?) ORDER BY follower_count DESC LIMIT 30").bind(viewer?.id||"",q,pattern,pattern,pattern).all();
-    const postSql="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ";
-    const posts=q?await env.DB.prepare(postSql+"AND (p.body LIKE ? OR EXISTS(SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id=ph.hashtag_id WHERE ph.post_id=p.id AND h.tag LIKE ?)) ORDER BY p.created_at DESC LIMIT 30").bind(viewer?.id||"",pattern,pattern).all():await env.DB.prepare(postSql+"ORDER BY (SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) DESC,p.created_at DESC LIMIT 30").bind(viewer?.id||"").all();
+    const postSql="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ";
+    const posts=q?await env.DB.prepare(postSql+"AND (p.body LIKE ? OR EXISTS(SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id=ph.hashtag_id WHERE ph.post_id=p.id AND h.tag LIKE ?)) ORDER BY p.created_at DESC LIMIT 30").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"",pattern,pattern).all():await env.DB.prepare(postSql+"ORDER BY (SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) DESC,p.created_at DESC LIMIT 30").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,creators:users.results||[],posts:posts.results||[]},200,corsHeaders);
    }
    const pathParts=path.split("/").filter(Boolean);
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===3&&request.method==="GET"){
-    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,is_verified,created_at,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
+    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const viewer=await authenticatedUser(request,env);
+    const isOwner=!!viewer&&viewer.id===profile.id;const followsProfile=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
+    if(profile.account_visibility==="only_me"&&!isOwner)return json({ok:false,error:"This account is private"},404,corsHeaders);
+    if(profile.account_visibility==="private"&&!isOwner&&!followsProfile)return json({ok:true,profile:{id:profile.id,username:profile.username,display_name:profile.display_name,avatar_key:profile.avatar_key,is_verified:profile.is_verified,account_visibility:"private",followers:profile.followers,following:profile.following,post_count:0,followed:false,total_likes:0},posts:[],likedPosts:[],savedPosts:[],repostedPosts:[]},200,corsHeaders);
     const postSelect="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
     const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
     let likedPosts=[],savedPosts=[],repostedPosts=[];
@@ -253,7 +257,7 @@ export default {
    }
    if (path === "/api/auth/register" && request.method === "POST") {
     let body; try { body = await request.json(); } catch { return json({ok:false,error:"Invalid JSON body"},400,corsHeaders); }
-    const email=String(body.email||"").trim().toLowerCase(), username=String(body.username||"").trim().toLowerCase(), displayName=String(body.displayName||"").trim(), password=String(body.password||"");
+    const email=String(body.email||"").trim().toLowerCase(), username=String(body.username||"").trim().toLowerCase(), displayName=String(body.displayName||"").trim(), password=String(body.password||""), sellerEnabled=body.sellerEnabled===true?1:0;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({ok:false,error:"Enter a valid email address"},400,corsHeaders);
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return json({ok:false,error:"Username must be 3–24 characters using letters, numbers or underscores"},400,corsHeaders);
     if (displayName.length<2 || displayName.length>50) return json({ok:false,error:"Display name must be 2–50 characters"},400,corsHeaders);
@@ -264,9 +268,9 @@ export default {
     stage = "register:password-hash";
     const pw=await hashPassword(password), userId=crypto.randomUUID();
     stage = "register:insert-user";
-    await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name) VALUES (?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName).run();
+    await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name,seller_enabled) VALUES (?,?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName,sellerEnabled).run();
     stage = "register:fetch-user";
-    const user=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at FROM users WHERE id = ?").bind(userId).first();
+    const user=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id = ?").bind(userId).first();
     stage = "register:create-session";
     const session=await createSession(env,userId);
     return json({ok:true,message:"Account created",user:publicUser(user),...session},201,corsHeaders);
@@ -275,7 +279,7 @@ export default {
     let body; try { body=await request.json(); } catch { return json({ok:false,error:"Invalid JSON body"},400,corsHeaders); }
     const identity=String(body.emailOrUsername||"").trim().toLowerCase(), password=String(body.password||"");
     if (!identity || !password) return json({ok:false,error:"Enter your email or username and password"},400,corsHeaders);
-    const user=await env.DB.prepare("SELECT id,email,username,password_hash,display_name,bio,avatar_key,is_verified,created_at FROM users WHERE email = ? OR username = ? LIMIT 1").bind(identity,identity).first();
+    const user=await env.DB.prepare("SELECT id,email,username,password_hash,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE email = ? OR username = ? LIMIT 1").bind(identity,identity).first();
     if (!user || !(await verifyPassword(password,user.password_hash))) return json({ok:false,error:"Incorrect email/username or password"},401,corsHeaders);
     const session=await createSession(env,user.id);
     const {password_hash,...safeUser}=user;
@@ -320,7 +324,7 @@ export default {
     const name=String(b.shopName||"").trim(),country=String(b.country||"").toUpperCase(),currency=country==="NG"?"NGN":country==="US"?"USD":"",slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
     if(name.length<2||name.length>60||!currency)return json({ok:false,error:"Enter a shop name and choose Nigeria or United States"},400,corsHeaders);
     if(await env.DB.prepare("SELECT id FROM shops WHERE user_id=?").bind(u.id).first())return json({ok:false,error:"You already have a shop"},409,corsHeaders);
-    const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO shops(id,user_id,shop_name,slug,description,country,currency,contact_email,contact_phone) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,u.id,name,slug,String(b.description||"").slice(0,1000),country,currency,String(b.contactEmail||"").slice(0,254)||null,String(b.contactPhone||"").slice(0,40)||null).run()}catch(e){if(String(e.message).includes("UNIQUE"))return json({ok:false,error:"Shop URL already exists. Try another name."},409,corsHeaders);throw e}return json({ok:true,shop:await env.DB.prepare("SELECT * FROM shops WHERE id=?").bind(id).first()},201,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("UPDATE users SET seller_enabled=1 WHERE id=?").bind(u.id).run();try{await env.DB.prepare("INSERT INTO shops(id,user_id,shop_name,slug,description,country,currency,contact_email,contact_phone) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,u.id,name,slug,String(b.description||"").slice(0,1000),country,currency,String(b.contactEmail||"").slice(0,254)||null,String(b.contactPhone||"").slice(0,40)||null).run()}catch(e){if(String(e.message).includes("UNIQUE"))return json({ok:false,error:"Shop URL already exists. Try another name."},409,corsHeaders);throw e}return json({ok:true,shop:await env.DB.prepare("SELECT * FROM shops WHERE id=?").bind(id).first()},201,corsHeaders);
    }
    if(path==="/api/products"&&request.method==="GET"){
     const q=String(url.searchParams.get("q")||"").trim().slice(0,80),country=String(url.searchParams.get("country")||"").toUpperCase();
