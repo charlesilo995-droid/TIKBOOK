@@ -283,3 +283,23 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 .tiktok-profile-empty strong{color:var(--text)}
 .profile-menu{display:none!important}
 .tiktok-profile-actions{display:none!important}
+
+/* Creator Studio posting flow */
+.creator-post-dialog{width:min(640px,calc(100% - 18px));max-height:94vh;border:0;border-radius:22px;padding:clamp(14px,3vw,24px);box-shadow:0 24px 90px #21163838}
+.creator-post-dialog::backdrop{background:#17122699;backdrop-filter:blur(5px)}
+.post-caption-label{display:block;margin:14px 0 4px;font-size:12px;font-weight:800;color:var(--text)}
+.creator-post-dialog #post-text{min-height:112px;border:1px solid #e9e4f1;border-radius:13px;padding:13px;background:#fcfbff}
+.creator-post-dialog .caption-counter{align-items:flex-start;line-height:1.45}
+.post-media-preview:empty{display:none}
+.post-media-preview{margin-top:8px;display:grid;place-items:center;min-height:90px;max-height:340px;overflow:hidden;border-radius:14px;background:#17151e}
+.composer-preview-media{display:block;max-width:100%;width:auto;max-height:330px;object-fit:contain}
+.media-preview-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.media-preview-tools small{font-size:11px;color:#817c90;overflow-wrap:anywhere}
+.remove-media-button{border:0;border-radius:18px;background:#fff0f3;color:#c34d70;padding:8px 12px;font-size:11px;font-weight:800}
+.media-link-option{font-size:11px;color:#7c748d}
+.media-link-option summary{cursor:pointer;font-weight:700;padding:8px 0}
+.media-link-option input,.media-link-option select{width:100%;margin-top:8px;padding:10px;border:1px solid #e7e1ef;border-radius:10px;background:#fff}
+.post-publish-options{display:flex;gap:20px;border-top:1px solid #eeeaf4;border-bottom:1px solid #eeeaf4;padding:12px 2px;margin-top:14px}
+.post-publish-options span{display:grid;gap:3px}.post-publish-options strong{font-size:11px}.post-publish-options small{font-size:10px;color:#888398}
+.creator-dialog-foot{gap:12px}.creator-dialog-foot>span{font-size:10px;color:#898398}
+@media(max-width:600px){.creator-post-dialog{width:calc(100% - 12px);padding:14px;border-radius:18px}.post-media-preview{max-height:280px}.composer-preview-media{max-height:270px}.creator-dialog-foot{align-items:center}.creator-dialog-foot>span{max-width:46%}}
