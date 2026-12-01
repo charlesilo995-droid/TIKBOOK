@@ -1184,3 +1184,68 @@ h1,h2,h3{letter-spacing:-.045em}
  .mobile-nav button small{font-size:9px}
  .mobile-nav button:nth-child(3){width:49px;height:49px}
 }
+
+
+/* Reels: immersive, full-bleed vertical viewing */
+.reels-feed-pro{
+ width:100%;max-width:760px;margin:0 auto;display:grid;gap:18px;
+}
+.reel-card-pro{
+ position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+ min-height:min(780px,calc(100dvh - 150px));max-height:calc(100dvh - 150px);
+ overflow:hidden;border:0;border-radius:18px;background:#08080d;color:#fff;
+ scroll-snap-align:start;isolation:isolate;box-shadow:0 12px 36px #15102022;
+}
+.reel-card-pro .post-head{
+ position:absolute;z-index:4;left:0;right:0;top:0;padding:16px 18px;
+ background:linear-gradient(#0009,transparent);color:#fff;
+}
+.reel-card-pro .post-author strong,.reel-card-pro .post-author small{color:#fff}
+.reel-card-pro .post-media-preview{position:absolute;inset:0;display:grid;place-items:center;background:#08080d}
+.reel-card-pro .post-media,.reel-card-pro .reel-video-pro{
+ display:block;width:100%;height:100%;max-height:none;min-height:0;
+ object-fit:cover;background:#08080d;border-radius:0;
+}
+.reel-card-pro .post-copy,.reel-card-pro .post-text{
+ position:relative;z-index:3;margin:0;padding:70px 78px 18px 18px;
+ color:#fff;font-size:13px;line-height:1.5;text-shadow:0 1px 5px #000;
+ background:linear-gradient(transparent,#0009);
+}
+.reel-card-pro .post-stats{position:relative;z-index:3;margin:0 70px 0 0;padding:5px 18px 9px;border:0;color:#fff}
+.reel-card-pro .post-actions{
+ position:absolute;z-index:5;right:10px;bottom:72px;display:flex;flex-direction:column;
+ align-items:center;gap:13px;padding:8px 4px;border:0;background:transparent;
+}
+.reel-card-pro .post-actions button{
+ display:grid;place-items:center;width:43px;height:43px;min-width:43px;
+ border:1px solid #ffffff40;border-radius:50%;background:#11111180;
+ color:#fff;font-size:19px;backdrop-filter:blur(8px);
+}
+.reel-card-pro .post-actions button.like-button{color:#ff80ad}
+.reel-card-pro .post-actions button.post-options-button{font-size:22px}
+.reel-card-pro .reel-sound-toggle{right:15px;bottom:18px;width:40px;height:40px}
+.reel-card-pro .comments-panel{position:absolute;z-index:8;left:8px;right:8px;bottom:8px;max-height:55%;overflow:auto}
+@media(max-width:700px){
+ .main-content:has(.reels-feed-pro){padding-bottom:66px}
+ .main-content:has(.reels-feed-pro) .content-grid{padding:0;display:block}
+ .main-content:has(.reels-feed-pro) .page-header,
+ .main-content:has(.reels-feed-pro) .welcome-row{display:none}
+ .reels-feed-pro{
+  width:100%;max-width:none;height:calc(100dvh - 126px);min-height:430px;
+  overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;
+  scroll-padding-top:0;gap:0;padding:0 0 0;
+ }
+ .reel-card-pro{
+  width:100%;height:calc(100dvh - 126px);min-height:430px;max-height:none;
+  border-radius:0;box-shadow:none;scroll-snap-align:start;scroll-snap-stop:always;
+ }
+ .reel-card-pro .post-media-preview{position:absolute;inset:0}
+ .reel-card-pro .post-media,.reel-card-pro .reel-video-pro{height:100%;width:100%;object-fit:cover}
+ .reel-card-pro .post-head{padding:14px 14px 32px}
+ .reel-card-pro .post-copy,.reel-card-pro .post-text{padding:85px 70px 15px 14px;font-size:13px}
+ .reel-card-pro .post-stats{padding:4px 14px 12px}
+ .reel-card-pro .post-actions{right:8px;bottom:82px;gap:12px}
+ .reel-card-pro .post-actions button{width:40px;height:40px;min-width:40px}
+ .reel-card-pro .reel-sound-toggle{right:12px;bottom:22px}
+}
+@media(prefers-reduced-motion:reduce){.reels-feed-pro{scroll-behavior:auto}}
