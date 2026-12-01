@@ -1714,3 +1714,15 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .post-draft-info small{color:var(--muted,#999);font-size:11px}
 .post-draft-row button{flex-shrink:0}
 @media(max-width:560px){.post-draft-row{flex-wrap:wrap}.post-draft-info{flex-basis:100%}.post-draft-row button{flex:1}}
+
+/* Post share centre */
+.share-center-dialog{width:min(440px,calc(100% - 28px));padding:0;overflow:hidden}
+.share-center-dialog::backdrop{background:#050508bb;backdrop-filter:blur(5px)}
+.share-center-preview{padding:18px 20px 12px;display:grid;gap:7px}
+.share-center-preview strong{font-size:14px}
+.share-center-preview p{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.share-center-actions{display:grid;gap:8px;padding:8px 16px 18px}
+.share-center-option{display:grid;gap:4px;text-align:left;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:#24232b;color:var(--text);cursor:pointer}
+.share-center-option strong{font-size:13px}
+.share-center-option small{font-size:11px;color:var(--muted)}
+.share-center-option:disabled{opacity:.6}
