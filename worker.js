@@ -28,7 +28,7 @@ async function verifyPassword(password, stored) {
   return actual.hash === expected;
 }
 function publicUser(row) {
-  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, isVerified: Boolean(row.is_verified), createdAt: row.created_at, accountVisibility: row.account_visibility || "public", sellerEnabled: Boolean(row.seller_enabled) };
+  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, coverUrl: row.cover_url || null, creatorCategory: row.creator_category || "", websiteUrl: row.website_url || "", instagramUrl: row.instagram_url || "", tiktokUrl: row.tiktok_url || "", youtubeUrl: row.youtube_url || "", isVerified: Boolean(row.is_verified), createdAt: row.created_at, accountVisibility: row.account_visibility || "public", sellerEnabled: Boolean(row.seller_enabled) };
 }
 async function createSession(env, userId) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -41,7 +41,7 @@ async function authenticatedUser(request, env) {
   const match = (request.headers.get("authorization") || "").match(/^Bearer\s+([a-f0-9]{64})$/i);
   if (!match) return null;
   const tokenHash = await digest(match[1]);
-  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.is_verified, u.created_at, u.account_visibility, u.seller_enabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
+  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.cover_url, u.creator_category, u.website_url, u.instagram_url, u.tiktok_url, u.youtube_url, u.is_verified, u.created_at, u.account_visibility, u.seller_enabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
 }
 export default {
  async fetch(request, env) {
@@ -208,9 +208,13 @@ export default {
     const displayName=String(body.displayName??user.display_name).trim(),bio=String(body.bio??user.bio??"").trim(),accountVisibility=String(body.accountVisibility??user.account_visibility??"public");
     if(!["public","private","only_me"].includes(accountVisibility))return json({ok:false,error:"Choose Public, Private or Only me"},400,corsHeaders);
     if(displayName.length<2||displayName.length>50)return json({ok:false,error:"Display name must be 2–50 characters"},400,corsHeaders);
-    if(bio.length>160)return json({ok:false,error:"Bio must be 160 characters or less"},400,corsHeaders); const avatarKey=body.avatarUrl===undefined?user.avatar_key:String(body.avatarUrl||"").trim(); if(avatarKey&&!avatarKey.startsWith("https://"))return json({ok:false,error:"Profile image must be an HTTPS URL"},400,corsHeaders);
-    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=?,account_visibility=? WHERE id=?").bind(displayName,bio,avatarKey||null,accountVisibility,user.id).run();
-    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id=?").bind(user.id).first();
+    if(bio.length>160)return json({ok:false,error:"Bio must be 160 characters or less"},400,corsHeaders);
+    const urlField=(key,current,max=500)=>{const v=String(body[key]===undefined?(current||""):body[key]||"").trim();if(v.length>max)throw new Error(key+" is too long");if(v&&!/^https:\/\//i.test(v))throw new Error(key+" must be an HTTPS link");return v};
+    let avatarKey,coverUrl,websiteUrl,instagramUrl,tiktokUrl,youtubeUrl;
+    try{avatarKey=urlField("avatarUrl",user.avatar_key,1500);coverUrl=urlField("coverUrl",user.cover_url,1500);websiteUrl=urlField("websiteUrl",user.website_url);instagramUrl=urlField("instagramUrl",user.instagram_url);tiktokUrl=urlField("tiktokUrl",user.tiktok_url);youtubeUrl=urlField("youtubeUrl",user.youtube_url)}catch(e){return json({ok:false,error:e.message},400,corsHeaders)}
+    const creatorCategory=String(body.creatorCategory===undefined?(user.creator_category||""):body.creatorCategory||"").trim().slice(0,40);
+    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=?,cover_url=?,creator_category=?,website_url=?,instagram_url=?,tiktok_url=?,youtube_url=?,account_visibility=? WHERE id=?").bind(displayName,bio,avatarKey||null,coverUrl||null,creatorCategory,websiteUrl,instagramUrl,tiktokUrl,youtubeUrl,accountVisibility,user.id).run();
+    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id=?").bind(user.id).first();
     return json({ok:true,user:publicUser(updated)},200,corsHeaders);
    }
    const pinRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/pin$/i);
@@ -264,7 +268,7 @@ export default {
    }
    const pathParts=path.split("/").filter(Boolean);
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===3&&request.method==="GET"){
-    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
+    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const viewer=await authenticatedUser(request,env);
     const isOwner=!!viewer&&viewer.id===profile.id;const followsProfile=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
