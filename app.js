@@ -473,6 +473,23 @@ async function renderReels(){
    if(video){
     video.classList.add("reel-video-pro");video.muted=true;video.loop=true;video.playsInline=true;video.preload=index<2?"auto":"metadata";video.controls=true;
     video.setAttribute("aria-label","Video by "+p.display_name);
+    video.controls=false;
+    video.setAttribute("webkit-playsinline","");
+    let lastTap=0;
+    const doubleTapHeart=el("div","reel-doubletap-heart","♥");
+    doubleTapHeart.setAttribute("aria-hidden","true");
+    video.parentElement?.append(doubleTapHeart);
+    const triggerQuickLike=async()=>{
+     if(!currentUser){showAuth();return}
+     doubleTapHeart.classList.remove("show");void doubleTapHeart.offsetWidth;doubleTapHeart.classList.add("show");
+     if(!p.liked){try{const result=await api("/api/posts/"+p.id+"/like",{method:"POST",body:"{}"});p.liked=result.liked;p.like_count=result.likeCount;const likeButton=card.querySelector(".like-button");if(likeButton){likeButton.textContent=p.liked?"♥":"♡";likeButton.classList.toggle("liked",p.liked)}const total=card.querySelector(".like-total");if(total)total.textContent="♥ "+Number(p.like_count).toLocaleString()}catch(err){console.warn("Quick like failed",err)}}
+    };
+    video.addEventListener("pointerup",event=>{
+     if(event.pointerType==="mouse"&&event.button!==0)return;
+     const now=Date.now();
+     if(now-lastTap<300){lastTap=0;triggerQuickLike()}
+     else lastTap=now;
+    });
     video.addEventListener("timeupdate",()=>{if(video.currentTime>=2)recordVideoView(p.id,Math.floor(video.currentTime),video)});
     const media=video.parentElement;
     const sound=el("button","reel-sound-toggle","♫");sound.type="button";sound.setAttribute("aria-label","Unmute video");sound.title="Unmute video";
