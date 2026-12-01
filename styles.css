@@ -1041,3 +1041,22 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .tikbook-trim-handle::-moz-range-thumb{width:13px;height:13px;border:2px solid #fff;border-radius:6px;background:#ff315d;box-shadow:0 1px 5px #0009}
 .tikbook-editor-screen .tikbook-editor-timeline{min-height:54px}
 @media(max-width:600px){.tikbook-trim-track{padding-right:12px;padding-left:12px}.tikbook-trim-track::after{left:12px;right:12px}}
+
+/* Creator Studio multi-clip project strip */
+.tikbook-clip-panel{display:grid;gap:9px;padding:12px 14px;background:#111118;border-bottom:1px solid #30303a}
+.tikbook-clip-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tikbook-clip-head>strong{font-size:12px;font-weight:900;color:#f4f1f8}
+.tikbook-clip-count{font-size:10px;color:#aaa5b3;background:#25232d;border-radius:20px;padding:4px 8px}
+.tikbook-clip-add{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px;border:1px solid #51405d;border-radius:10px;background:#2b2032;color:#f6d9ff;font-size:11px;font-weight:800;cursor:pointer}
+.tikbook-clip-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.tikbook-clip-list{display:grid;gap:6px}
+.tikbook-clip-row{display:flex;align-items:center;gap:8px;min-width:0;padding:6px;border:1px solid #34313d;border-radius:10px;background:#1b1a22}
+.tikbook-clip-row.active{border-color:#bd5bdb;background:#29202f}
+.tikbook-clip-pick{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;background:transparent;color:#eae6ef;border:0;padding:3px;font-size:11px}
+.tikbook-clip-pick b{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:7px;background:#383340;color:#fff;font-size:10px}
+.tikbook-clip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tikbook-clip-actions{display:flex;gap:5px}
+.tikbook-clip-move,.tikbook-clip-remove{width:30px;height:30px;border:1px solid #403d49;border-radius:8px;background:#24222b;color:#e9e4ef;font-size:14px}
+.tikbook-clip-move:disabled{opacity:.3}
+.tikbook-clip-remove{color:#ff9aaa}
+.tikbook-clip-hint{margin:0;color:#aaa5b3;font-size:10px;line-height:1.45}
