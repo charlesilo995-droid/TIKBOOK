@@ -31,4 +31,26 @@ async function renderView(view){currentView=view;setNavActive(view);document.que
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>renderView(b.dataset.view)));document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));renderPosts("/api/feed?mode=for-you")}));
 document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter")renderView("discover")});document.querySelector(".icon-button")?.addEventListener("click",()=>{setPage("Messages","Direct messaging will be connected in a later build.");feed.replaceChildren(el("div","card empty-feed","Messaging is not active yet."))});
 document.querySelectorAll(".story").forEach(b=>b.addEventListener("click",()=>{alert(b.classList.contains("add-story")?"Story publishing is coming in the next build.":"Story viewer is being prepared.")}));
+
+const mediaFileInput=document.getElementById("post-media-file");
+mediaFileInput?.addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!currentUser){mediaFileInput.value="";showAuth();return}
+ if(file.size>20*1024*1024){alert("For now, choose a file smaller than 20 MB.");mediaFileInput.value="";return}
+ const hint=document.getElementById("upload-status");if(hint)hint.textContent="Preparing secure upload…";
+ mediaFileInput.disabled=true;
+ try{
+  const auth=await api("/api/uploads/imagekit-auth");
+  const data=new FormData();data.append("file",file);data.append("fileName",file.name);data.append("publicKey",auth.publicKey);data.append("token",auth.token);data.append("expire",String(auth.expire));data.append("signature",auth.signature);data.append("folder","/tikbook");
+  if(hint)hint.textContent="Uploading media…";
+  const response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:data});
+  const uploaded=await response.json().catch(()=>({}));
+  if(!response.ok||!uploaded.url)throw new Error(uploaded.message||uploaded.error||"ImageKit upload failed.");
+  document.getElementById("post-media-url").value=uploaded.url;
+  document.getElementById("post-media-type").value=file.type.startsWith("video/")?"video":"image";
+  if(hint)hint.textContent="Upload complete. Your media is ready to publish.";
+ }catch(err){if(hint)hint.textContent=err.message;alert(err.message)}
+ finally{mediaFileInput.disabled=false;mediaFileInput.value=""}
+});
+
 refresh();
