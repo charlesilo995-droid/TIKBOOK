@@ -1090,3 +1090,5 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .tikbook-track-time[type="range"]{width:58px;accent-color:#b77aff;padding:0}
 .tikbook-track-time[type="number"]{width:55px}
 @media(max-width:520px){.tikbook-track-row{align-items:flex-start;flex-wrap:wrap}.tikbook-track-fields{width:100%;margin-left:0;gap:5px}.tikbook-track-fields small{font-size:8px}.tikbook-track-time[type="range"]{width:48px}}
+
+.tikbook-editor-screen .video-editor-sticker-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-top:7px;border-top:1px solid #393943}.tikbook-editor-screen .video-editor-sticker-control{display:grid;gap:5px;min-width:0;color:#c9c7d2;font-size:10px;font-weight:750}.tikbook-editor-screen .video-editor-sticker-control input[type=range]{width:100%;accent-color:#ff315d}.tikbook-editor-screen .video-editor-sticker-control input[type=number]{min-height:36px;border:1px solid #42424d;border-radius:8px;padding:7px;background:#262630;color:#fff;font:inherit}
