@@ -127,7 +127,8 @@ export default {
     const postId=bookmarkRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 AS yes FROM bookmarks WHERE user_id=? AND post_id=?").bind(user.id,postId).first();
     if(prior)await env.DB.prepare("DELETE FROM bookmarks WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else await env.DB.prepare("INSERT INTO bookmarks(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();
-    return json({ok:true,bookmarked:!prior},200,corsHeaders);
+    const saveCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM bookmarks WHERE post_id=?").bind(postId).first();
+    return json({ok:true,bookmarked:!prior,saveCount:saveCount?.count||0},200,corsHeaders);
    }
    const repostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/repost$/i);
    if(repostRoute&&request.method==="POST"){
