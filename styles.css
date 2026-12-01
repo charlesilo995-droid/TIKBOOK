@@ -522,3 +522,5 @@ body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-s
 .notification-icon-comment{color:#7550b8}
 .notification-icon-follow,.notification-icon-follow_request{color:#168a75}
 @media(max-width:700px){.notification-top-button{width:34px;height:34px;border-radius:10px}.notification-toolbar{align-items:flex-start}.notification-filters{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}.notification-filter{padding:9px 4px}.notification-mark-read{width:100%}.notification-item{padding:12px;gap:9px}.notification-icon{width:35px;height:35px;flex:0 0 35px}.notification-copy strong{font-size:12px}}
+
+.tiktok-post-tile{position:relative;cursor:pointer;display:block;text-align:left}.tiktok-pin-toggle{position:absolute;z-index:3;top:9px;right:9px;border:1px solid #ffffff70;border-radius:18px;padding:7px 10px;background:#171522d9;color:#fff;font-size:10px;font-weight:800;box-shadow:0 3px 12px #0005}.tiktok-pin-toggle:disabled{opacity:.55;cursor:wait}.tiktok-post-tile:focus-visible{outline:3px solid #a66aff;outline-offset:2px}
