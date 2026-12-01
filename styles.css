@@ -415,5 +415,5 @@ body.immersive-home .empty-feed{height:100dvh;display:grid;place-content:center;
  body.immersive-home .post-card-modern>.post-copy{font-size:13px;right:76px}
  .tikbook-editor-screen{padding-bottom:0}
  .tikbook-editor-stage{height:40dvh;min-height:210px}
- .tikbook-editor-panel{padding-left:12px;padding-right:12px}
+ .video-editor-panel{padding-left:12px;padding-right:12px}
 }
