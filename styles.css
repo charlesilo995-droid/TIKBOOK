@@ -417,3 +417,18 @@ body.immersive-home .empty-feed{height:100dvh;display:grid;place-content:center;
  .tikbook-editor-stage{height:40dvh;min-height:210px}
  .video-editor-panel{padding-left:12px;padding-right:12px}
 }
+
+/* Keep navigation reachable while the home feed remains immersive */
+body.immersive-home .mobile-nav{
+ display:flex!important;position:fixed;z-index:30;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));
+ padding:4px 8px env(safe-area-inset-bottom);gap:0;justify-content:space-around;align-items:center;
+ background:linear-gradient(180deg,rgba(8,8,11,.45),rgba(8,8,11,.94));border-top:1px solid #ffffff22;
+ backdrop-filter:blur(14px);box-shadow:0 -8px 24px #0005
+}
+body.immersive-home .mobile-nav button{display:flex;flex:1;min-width:0;height:50px;align-items:center;justify-content:center;gap:0;color:#d8d5df;background:transparent;border:0}
+body.immersive-home .mobile-nav button.active{color:#fff}
+body.immersive-home .mobile-nav button small{display:none}
+body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-shadow:none;color:#fff}
+@media(min-width:701px){
+ body.immersive-home .mobile-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 32px));border:1px solid #ffffff22;border-bottom:0;border-radius:16px 16px 0 0}
+}
