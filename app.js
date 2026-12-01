@@ -162,7 +162,71 @@ function postCard(p){
   return a
 }
 async function renderPosts(endpoint){feed.replaceChildren(el("p","muted","Loading posts…"));try{const d=await api(endpoint);feed.replaceChildren();const items=d.posts||[];if(!items.length){feed.append(el("div","card empty-feed","No posts here yet. Be the first to share something."));return}items.forEach(p=>feed.append(postCard(p)))}catch(x){feed.replaceChildren(el("div","card empty-feed",x.message))}}
-async function openCreator(username){if(currentView!=="creator")viewHistory.push(currentView);currentView="creator";setNavActive(null);setPage("Creator profile","Discover and follow creators on TIKBOOK.");feed.replaceChildren(el("p","muted","Loading profile…"));try{const d=await api("/api/users/"+encodeURIComponent(username));feed.replaceChildren();const p=d.profile,card=el("section","card creator-profile"),av=el("div","avatar avatar-me creator-large");setAvatar(av,{displayName:p.display_name,avatarKey:p.avatar_key});card.append(av,el("h2","",p.display_name+(p.is_verified?" ✓":"")),el("p","muted","@"+p.username),el("p","",p.bio||"This creator hasn't added a bio yet."),el("div","profile-counts",p.post_count+" posts · "+p.followers+" followers · "+p.following+" following"));const follow=el("button","primary-button",p.followed?"Following":p.requested?"Cancel request":"Follow");follow.addEventListener("click",async()=>{if(!currentUser){showAuth();return}follow.disabled=true;try{const x=await api("/api/users/"+p.id+"/follow",{method:"POST",body:"{}"});follow.textContent=x.following?"Following":x.requested?"Cancel request":"Follow";follow.dataset.requested=x.requested?"true":"false";card.querySelector(".profile-counts").textContent=p.post_count+" posts · "+x.followerCount+" followers · "+p.following+" following"}catch(x){alert(x.message)}finally{follow.disabled=false}});card.append(follow);if(currentUser&&currentUser.username!==p.username){const reportAccount=el("button","profile-message-button","Report account");reportAccount.addEventListener("click",()=>showReportDialog("user",p.id));card.append(reportAccount);const block=el("button","profile-message-button","Block account");block.addEventListener("click",async()=>{if(!confirm("Block @"+p.username+"? They will no longer be able to follow or message you, and both accounts will be unfollowed."))return;block.disabled=true;try{await api("/api/users/"+encodeURIComponent(p.id)+"/block",{method:"POST",body:"{}"});alert("Account blocked. You can manage blocked accounts in Settings and privacy.");await renderView("home")}catch(x){alert(x.message);block.disabled=false}});card.append(block);const message=el("button","profile-message-button","✉  Message");message.addEventListener("click",()=>renderConversation(p.username));card.append(message)}feed.append(card,el("h2","profile-post-heading","Posts"));(d.posts||[]).forEach(x=>feed.append(postCard({...x,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified})));}catch(x){feed.replaceChildren(el("p","muted",x.message))}}
+async function openCreator(username){
+ if(currentView!=="creator")viewHistory.push(currentView);
+ currentView="creator";setNavActive(null);setPage("Creator profile","Discover and follow creators on TIKBOOK.");
+ feed.replaceChildren(el("p","muted","Loading creator profile…"));
+ try{
+  const d=await api("/api/users/"+encodeURIComponent(username)),p=d.profile;
+  if(!p)throw new Error("This creator profile could not be found.");
+  const wrap=el("section","public-creator-profile"),cover=el("div","public-creator-cover");
+  if(p.cover_url&&/^https?:\/\//i.test(p.cover_url))cover.style.backgroundImage="linear-gradient(180deg,#00000008,#00000035),url("+JSON.stringify(p.cover_url)+")";
+  wrap.append(cover);
+  const identity=el("section","public-creator-identity"),avatar=el("div","avatar avatar-me public-creator-avatar");
+  setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
+  const name=el("h2","public-creator-name",p.display_name||p.username);
+  if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
+  const handle=el("p","public-creator-handle","@"+p.username);
+  const stats=el("div","public-creator-stats");
+  [[p.post_count||0,"Posts"],[p.followers||0,"Followers"],[p.following||0,"Following"]].forEach(([value,label])=>{const s=el("div","public-creator-stat");s.append(el("strong","",Number(value).toLocaleString()),el("small","",label));stats.append(s)});
+  const actions=el("div","public-creator-actions");
+  const isSelf=Boolean(currentUser&&String(currentUser.username).toLowerCase()===String(p.username).toLowerCase());
+  const follow=el("button",p.followed?"public-follow-button is-following":"public-follow-button",p.followed?"Following":p.requested?"Cancel request":"Follow");
+  follow.type="button";follow.disabled=isSelf;
+  const refreshFollow=state=>{follow.textContent=state==="following"?"Following":state==="requested"?"Requested":"Follow";follow.classList.toggle("is-following",state!=="none");follow.setAttribute("aria-pressed",String(state==="following"))};
+  refreshFollow(p.followed?"following":p.requested?"requested":"none");
+  follow.addEventListener("click",async()=>{
+   if(!currentUser){showAuth();return}
+   follow.disabled=true;
+   try{const x=await api("/api/users/"+encodeURIComponent(p.id)+"/follow",{method:"POST",body:"{}"});p.followed=Boolean(x.following);p.requested=Boolean(x.requested);p.followers=Number(x.followerCount??p.followers);stats.children[1].querySelector("strong").textContent=p.followers.toLocaleString();refreshFollow(p.followed?"following":p.requested?"requested":"none")}
+   catch(err){alert(err.message)}
+   finally{follow.disabled=isSelf}
+  });
+  if(!isSelf)actions.append(follow);
+  if(currentUser&&!isSelf){
+   const message=el("button","public-profile-secondary","✉ Message");message.type="button";message.addEventListener("click",()=>renderConversation(p.username));actions.append(message);
+   const more=el("button","public-profile-more","⋯");more.type="button";more.setAttribute("aria-label","More profile actions");
+   more.addEventListener("click",()=>{const menu=el("dialog","post-dialog post-options-dialog"),head=el("div","dialog-head");head.append(el("h2","","Profile options"));const close=el("button","close-dialog","×");close.onclick=()=>menu.close();head.append(close);const report=el("button","profile-menu-option","Report account");report.onclick=()=>{menu.close();showReportDialog("user",p.id)};const block=el("button","profile-menu-option","Block account");block.onclick=async()=>{menu.close();if(!confirm("Block @"+p.username+"? They will no longer be able to follow or message you, and both accounts will be unfollowed."))return;block.disabled=true;try{await api("/api/users/"+encodeURIComponent(p.id)+"/block",{method:"POST",body:"{}"});await renderView("home")}catch(err){alert(err.message);block.disabled=false}};menu.append(head,report,block);document.body.append(menu);menu.addEventListener("close",()=>menu.remove(),{once:true});menu.showModal()});
+   actions.append(more);
+  }
+  identity.append(avatar,name,handle,stats);
+  if(p.creator_category)identity.append(el("span","public-creator-category",p.creator_category));
+  identity.append(actions);
+  const bio=el("p","public-creator-bio",p.bio||"This creator hasn't added a bio yet.");identity.append(bio);
+  const socials=el("div","public-creator-links");
+  [["website_url","Website","↗"],["instagram_url","Instagram","◎"],["tiktok_url","TikTok","♪"],["youtube_url","YouTube","▶"]].forEach(([key,label,icon])=>{const raw=p[key];if(!raw)return;try{const url=new URL(raw);if(!["https:","http:"].includes(url.protocol))return;const a=el("a","public-creator-link",icon+" "+label);a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";socials.append(a)}catch{}});
+  if(socials.children.length)identity.append(socials);
+  wrap.append(identity);
+  const posts=d.posts||[],videos=posts.filter(x=>x.media_type==="video"),tabs=el("div","public-creator-tabs"),grid=el("div","public-creator-grid");
+  const datasets=[["posts","▦","Posts",posts],["videos","▶","Videos",videos]];
+  const showTab=key=>{
+   tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.publicTab===key));
+   grid.replaceChildren();
+   const selected=datasets.find(x=>x[0]===key)?.[3]||[];
+   if(!selected.length){const empty=el("div","public-creator-empty");empty.append(el("span","","▦"),el("strong","",key==="videos"?"No videos yet":"No posts yet"),el("small","",key==="videos"?"This creator hasn't shared any videos.":"This creator hasn't shared any public posts yet."));grid.append(empty);return}
+   selected.forEach(post=>{
+    const tile=el("button","public-creator-tile");tile.type="button";
+    if(post.media_key&&post.media_type==="video"){const media=el("video","public-creator-tile-media");media.src=post.media_key;media.muted=true;media.playsInline=true;media.preload="metadata";tile.append(media);tile.append(el("span","public-creator-tile-kind","▶ Video"))}
+    else if(post.media_key){const media=el("img","public-creator-tile-media");media.src=post.media_key;media.alt="Creator post";media.loading="lazy";media.decoding="async";tile.append(media)}
+    else tile.append(el("span","public-creator-tile-text",(post.body||"Creator post").slice(0,130)));
+    tile.addEventListener("click",()=>{const dlg=el("dialog","post-dialog tiktok-post-dialog"),head=el("div","dialog-head"),close=el("button","close-dialog","×");head.append(el("strong","","Post by @"+p.username),close);close.addEventListener("click",()=>dlg.close());dlg.append(head,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal()});
+    grid.append(tile)
+   })
+  };
+  datasets.forEach(([key,icon,label])=>{const b=el("button","public-creator-tab");b.type="button";b.dataset.publicTab=key;b.append(el("span","",icon),el("small","",label));b.addEventListener("click",()=>showTab(key));tabs.append(b)});
+  wrap.append(tabs,grid);feed.replaceChildren(wrap);showTab("posts");
+ }catch(err){feed.replaceChildren(el("div","card empty-feed",err.message));const retry=el("button","primary-button","Try again");retry.addEventListener("click",()=>openCreator(username));feed.append(retry)}
+}
 async function renderBlockedAccounts(){
  if(!currentUser){showAuth();return}
  setPage("Blocked accounts","Only you can see this list. Unblock an account whenever you choose.");
