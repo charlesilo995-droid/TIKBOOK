@@ -50,6 +50,11 @@ export default {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_verification_requests (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,creator_name TEXT NOT NULL,category TEXT NOT NULL,proof_url TEXT NOT NULL,statement TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (blocker_id TEXT NOT NULL,blocked_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(blocker_id,blocked_id),CHECK(blocker_id<>blocked_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
+  const viewColumns=await env.DB.prepare("PRAGMA table_info(post_views)").all();
+  const viewColumnNames=(viewColumns.results||[]).map(c=>c.name);
+  if(!viewColumnNames.includes("viewer_user_id"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN viewer_user_id TEXT").run();
+  if(!viewColumnNames.includes("eligible"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN eligible INTEGER NOT NULL DEFAULT 0").run();
+  if(!viewColumnNames.includes("review_reason"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN review_reason TEXT NOT NULL DEFAULT 'legacy_or_unverified'").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_program_config (id INTEGER PRIMARY KEY CHECK(id=1),config_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
   await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
@@ -323,13 +328,19 @@ export default {
    const viewRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/view$/i);
    if(viewRoute&&request.method==="POST"){
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
-    const viewerKey=String(body.viewerKey||"").trim(),watchSeconds=Math.max(0,Math.min(600,Math.floor(Number(body.watchSeconds)||0)));
-    if(!/^[a-zA-Z0-9_-]{20,80}$/.test(viewerKey)||watchSeconds<2)return json({ok:false,error:"A valid viewing session and at least two seconds are required"},400,corsHeaders);
-    const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND visibility='public'").bind(viewRoute[1]).first();
+    const viewer=await authenticatedUser(request,env);
+    const suppliedKey=String(body.viewerKey||"").trim(),watchSeconds=Math.max(0,Math.min(600,Math.floor(Number(body.watchSeconds)||0)));
+    if(!/^[a-zA-Z0-9_-]{20,80}$/.test(suppliedKey)||watchSeconds<2)return json({ok:false,error:"A valid viewing session and at least two seconds are required"},400,corsHeaders);
+    const post=await env.DB.prepare("SELECT id,user_id FROM posts WHERE id=? AND visibility='public'").bind(viewRoute[1]).first();
     if(!post)return json({ok:false,error:"Public post not found"},404,corsHeaders);
-    await env.DB.prepare("INSERT INTO post_views(id,post_id,viewer_key,watch_seconds) VALUES(?,?,?,?) ON CONFLICT(post_id,viewer_key) DO UPDATE SET watch_seconds=MAX(post_views.watch_seconds,excluded.watch_seconds)").bind(crypto.randomUUID(),post.id,viewerKey,watchSeconds).run();
+    const viewerKey=viewer?"account_"+viewer.id:"guest_"+suppliedKey;
+    const blocked=viewer?await env.DB.prepare("SELECT 1 AS blocked FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1").bind(viewer.id,post.user_id,post.user_id,viewer.id).first():null;
+    const eligible=Boolean(viewer&&viewer.id!==post.user_id&&!blocked&&watchSeconds>=5);
+    const reason=!viewer?"guest_unverified":viewer.id===post.user_id?"creator_self_view":blocked?"blocked_account":watchSeconds<5?"watch_too_short":"qualified_account_view";
+    await env.DB.prepare("INSERT INTO post_views(id,post_id,viewer_key,watch_seconds,viewer_user_id,eligible,review_reason) VALUES(?,?,?,?,?,?,?) ON CONFLICT(post_id,viewer_key) DO UPDATE SET watch_seconds=MAX(post_views.watch_seconds,excluded.watch_seconds),eligible=MAX(post_views.eligible,excluded.eligible),viewer_user_id=COALESCE(post_views.viewer_user_id,excluded.viewer_user_id),review_reason=CASE WHEN excluded.eligible=1 THEN 'qualified_account_view' ELSE post_views.review_reason END").bind(crypto.randomUUID(),post.id,viewerKey,watchSeconds,viewer?.id||null,eligible?1:0,reason).run();
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views WHERE post_id=?").bind(post.id).first();
-    return json({ok:true,viewCount:count?.count||0},200,corsHeaders);
+    const qualified=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views WHERE post_id=? AND eligible=1").bind(post.id).first();
+    return json({ok:true,viewCount:count?.count||0,qualifiedViewCount:qualified?.count||0,eligible:Boolean(eligible)},200,corsHeaders);
    }
    if(path==="/api/feed"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env),mode=new URL(request.url).searchParams.get("mode")||"for-you";
@@ -517,7 +528,7 @@ export default {
     let config;try{config=JSON.parse(row?.config_json||"{}")}catch{config={}}
     const totals=await env.DB.prepare("SELECT COUNT(*) AS posts,COALESCE(SUM((SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)),0) AS views FROM posts p WHERE p.user_id=? AND p.visibility='public'").bind(user.id).first();
     const followers=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(user.id).first();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND p.visibility='public' AND v.created_at>=datetime('now','-30 days')").bind(user.id).first();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND p.visibility='public' AND v.eligible=1 AND v.created_at>=datetime('now','-30 days')").bind(user.id).first();
     const ageDays=Math.max(0,Math.floor((Date.now()-new Date(user.created_at).getTime())/86400000));
     return json({ok:true,program:config,metrics:{followers:followers?.count||0,views30Days:recent?.count||0,publicPosts:totals?.posts||0,accountAgeDays:ageDays,verified:Boolean(user.is_verified)},draft:true},200,corsHeaders);
    }
