@@ -351,8 +351,12 @@ export default {
    }
    if(path==="/api/reels"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
-    return json({ok:true,reels:rows.results||[]},200,corsHeaders);
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 150").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
+    const byCreator=new Map();
+    for(const reel of rows.results||[]){if(!byCreator.has(reel.user_id))byCreator.set(reel.user_id,[]);byCreator.get(reel.user_id).push(reel);}
+    const reels=[];let remaining=true,round=0;
+    while(remaining&&reels.length<100){remaining=false;for(const creatorReels of byCreator.values()){if(creatorReels[round]){reels.push(creatorReels[round]);remaining=true;if(reels.length>=100)break;}}round++;}
+    return json({ok:true,reels},200,corsHeaders);
    }
    if(path==="/api/suggestions"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env);
