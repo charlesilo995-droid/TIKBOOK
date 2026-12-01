@@ -198,9 +198,18 @@ export default {
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===3&&request.method==="GET"){
     const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,is_verified,created_at,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
-    const viewer=await authenticatedUser(request,env),posts=await env.DB.prepare("SELECT p.id,p.body,p.media_key,p.media_type,p.created_at,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count FROM posts p WHERE p.user_id=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(profile.id).all();
+    const viewer=await authenticatedUser(request,env);
+    const postSelect="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
+    const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
+    let likedPosts=[],savedPosts=[],repostedPosts=[];
+    if(viewer&&viewer.id===profile.id){
+      likedPosts=(await env.DB.prepare(postSelect+"JOIN likes mine ON mine.post_id=p.id WHERE mine.user_id=? AND p.visibility='public' ORDER BY mine.created_at DESC LIMIT 60").bind(viewer.id,viewer.id,viewer.id).all()).results||[];
+      savedPosts=(await env.DB.prepare(postSelect+"JOIN bookmarks mine ON mine.post_id=p.id WHERE mine.user_id=? ORDER BY mine.created_at DESC LIMIT 60").bind(viewer.id,viewer.id,viewer.id).all()).results||[];
+      repostedPosts=(await env.DB.prepare(postSelect+"JOIN reposts mine ON mine.post_id=p.id WHERE mine.user_id=? AND p.visibility='public' ORDER BY mine.created_at DESC LIMIT 60").bind(viewer.id,viewer.id,viewer.id).all()).results||[];
+    }
+    const likes=await env.DB.prepare("SELECT COALESCE(SUM((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)),0) AS total FROM posts p WHERE p.user_id=?").bind(profile.id).first();
     const followed=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
-    return json({ok:true,profile:{...profile,followed:!!followed},posts:posts.results||[]},200,corsHeaders);
+    return json({ok:true,profile:{...profile,followed:!!followed,total_likes:likes?.total||0},posts:posts.results||[],likedPosts,savedPosts,repostedPosts},200,corsHeaders);
    }
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts[3]==="follow"&&request.method==="POST"){
     const viewer=await authenticatedUser(request,env);if(!viewer)return json({ok:false,error:"Sign in to follow creators"},401,corsHeaders);
