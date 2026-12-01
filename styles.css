@@ -260,3 +260,14 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 .media-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .creator-dialog-foot{margin-top:16px}
 @media(max-width:600px){.post-card-modern{padding:14px 12px 10px}.post-actions-modern .action-label{font-size:9px}.creator-post-dialog{padding:16px}.caption-counter{font-size:9px}.discover-post-grid{gap:3px}}
+
+.chat-head{display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid #eeeef4}
+.chat-person{flex:1;min-width:0}
+.chat-profile-link{border:0;border-radius:18px;padding:8px 12px;background:#f2edff;color:#7853b8;font-size:11px;font-weight:800}
+.chat-emoji{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#f4f1fa;color:#8a69b5;font-size:20px}
+.chat-compose{gap:7px;align-items:center}
+.chat-input{min-width:0;flex:1}
+.chat-bubble{max-width:min(82%,430px);padding:10px 13px;border-radius:16px 16px 16px 5px}
+.chat-bubble.mine{margin-left:auto;border-radius:16px 16px 5px 16px}
+.chat-bubble p{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:600px){.chat-profile-link{padding:7px 9px;font-size:10px}.chat-head{padding:11px 9px}.chat-messages{min-height:48vh}}
