@@ -1569,3 +1569,29 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .tiktok-profile-grid{contain:layout paint}
 @media(max-width:600px){.tiktok-tile-overlay{opacity:1;padding:18px 6px 6px;font-size:9px}.tiktok-profile-tab-count{min-width:19px;height:19px;font-size:9px}.tiktok-pinned-label{left:5px;top:5px;padding:4px 6px;font-size:8px}}
 @media(prefers-reduced-motion:reduce){.tiktok-post-tile .tiktok-tile-media,.tiktok-tile-overlay{transition:none}}
+
+
+/* Profile connections modal */
+.tiktok-profile-stat-button{appearance:none;font:inherit;background:transparent;cursor:pointer;transition:background .16s,transform .16s}
+.tiktok-profile-stat-button:hover{background:#efebf7}
+.tiktok-profile-stat-button:active{transform:scale(.97)}
+.tiktok-profile-stat-button:disabled{cursor:default;opacity:1}
+.connections-dialog{width:min(460px,calc(100vw - 28px));max-height:min(76vh,680px);padding:0;border:1px solid #e8e6ef;border-radius:20px;background:#fff;color:#262438;box-shadow:0 24px 80px #100c2340;overflow:hidden}
+.connections-dialog::backdrop{background:#11101bb8;backdrop-filter:blur(5px)}
+.connections-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 14px;border-bottom:1px solid #efedf3}
+.connections-title small{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#9b91aa}
+.connections-title h2{margin:4px 0 0;font-size:21px;letter-spacing:-.5px}
+.connections-search-wrap{display:block;padding:13px 18px 8px}
+.connections-search{width:100%;height:43px;padding:0 13px;border:1px solid #e8e5ef;border-radius:11px;background:#f8f7fb;color:#28263a;outline:none}
+.connections-search:focus{border-color:#a477df;box-shadow:0 0 0 3px #a477df20}
+.connections-status{padding:4px 20px;margin:0;color:#888497;font-size:11px}
+.connections-list{max-height:48vh;overflow:auto;padding:4px 12px 14px}
+.connection-row{display:flex;align-items:center;gap:11px;padding:10px 8px;border-radius:12px}
+.connection-row:hover{background:#f8f6fb}
+.connection-avatar{width:43px;height:43px}
+.connection-identity{min-width:0;flex:1;display:grid;gap:4px}
+.connection-identity strong{display:flex;align-items:center;gap:5px;color:#29273a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.connection-identity small{color:#8b8798;font-size:11px}
+.connection-follow{min-width:86px;padding:8px 12px;border:0;border-radius:9px;background:linear-gradient(115deg,#ff4d83,#a56bff);color:#fff;font-size:11px;font-weight:800}
+.connection-follow.is-following{background:#f0edf6;color:#655b78}
+@media(max-width:600px){.connections-dialog{width:calc(100vw - 20px);border-radius:17px}.connections-dialog-head{padding:17px}.connections-list{max-height:55vh}}
