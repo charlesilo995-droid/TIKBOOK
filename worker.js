@@ -50,6 +50,9 @@ export default {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_verification_requests (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,creator_name TEXT NOT NULL,category TEXT NOT NULL,proof_url TEXT NOT NULL,statement TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (blocker_id TEXT NOT NULL,blocked_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(blocker_id,blocked_id),CHECK(blocker_id<>blocked_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_program_config (id INTEGER PRIMARY KEY CHECK(id=1),config_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
+  await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
   if (["/", "/health", "/api/health"].includes(path)) {
    if (request.method !== "GET") return json({ ok:false, error:"Method not allowed" },405,corsHeaders);
    try {
@@ -507,6 +510,28 @@ export default {
     const match=(request.headers.get("authorization")||"").match(/^Bearer\s+([a-f0-9]{64})$/i);
     if (match) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(match[1])).run();
     return json({ok:true,message:"Logged out"},200,corsHeaders);
+   }
+   if(path==="/api/creator/eligibility"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view creator eligibility"},401,corsHeaders);
+    const row=await env.DB.prepare("SELECT config_json FROM creator_program_config WHERE id=1").first();
+    let config;try{config=JSON.parse(row?.config_json||"{}")}catch{config={}}
+    const totals=await env.DB.prepare("SELECT COUNT(*) AS posts,COALESCE(SUM((SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)),0) AS views FROM posts p WHERE p.user_id=? AND p.visibility='public'").bind(user.id).first();
+    const followers=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(user.id).first();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND p.visibility='public' AND v.created_at>=datetime('now','-30 days')").bind(user.id).first();
+    const ageDays=Math.max(0,Math.floor((Date.now()-new Date(user.created_at).getTime())/86400000));
+    return json({ok:true,program:config,metrics:{followers:followers?.count||0,views30Days:recent?.count||0,publicPosts:totals?.posts||0,accountAgeDays:ageDays,verified:Boolean(user.is_verified)},draft:true},200,corsHeaders);
+   }
+   if(path==="/api/admin/creator-program"&&(request.method==="GET"||request.method==="PATCH")){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const row=await env.DB.prepare("SELECT config_json,updated_at FROM creator_program_config WHERE id=1").first();
+    let config;try{config=JSON.parse(row?.config_json||"{}")}catch{config={}}
+    if(request.method==="GET")return json({ok:true,program:config,updated_at:row?.updated_at||null},200,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid programme settings"},400,corsHeaders)}
+    const fields=[["minFollowers",1,100000000],["minViews30Days",1,1000000000],["minPublicPosts",1,1000000],["minAccountAgeDays",1,36500]];
+    const next={...config,status:"draft",requireVerified:Boolean(body.requireVerified)};
+    for(const [key,min,max] of fields){const value=Number(body[key]);if(!Number.isInteger(value)||value<min||value>max)return json({ok:false,error:"Enter valid positive whole numbers for all eligibility requirements."},400,corsHeaders);next[key]=value}
+    await env.DB.prepare("UPDATE creator_program_config SET config_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(JSON.stringify(next)).run();
+    return json({ok:true,message:"Draft eligibility rules saved. They are not published and monetization remains disabled.",program:next},200,corsHeaders);
    }
    if(path==="/api/creator/analytics"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view creator analytics"},401,corsHeaders);
