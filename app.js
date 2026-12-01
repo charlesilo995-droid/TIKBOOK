@@ -644,8 +644,8 @@ async function renderProfile(){
   const d=await api("/api/users/"+encodeURIComponent(currentUser.username));
   if(!d.profile)throw new Error("Your profile could not be loaded. Please try again.");
   const p=d.profile;feed.replaceChildren();const wrap=el("section","tiktok-profile");const profileTools=el("div","profile-tools-bar"),toolsLabel=el("strong","","CREATOR PROFILE"),menuButton=el("button","profile-menu-trigger","☰");menuButton.type="button";menuButton.setAttribute("aria-label","Open profile menu");menuButton.addEventListener("click",openProfileMenu);profileTools.append(toolsLabel);const toolActions=el("div","profile-tools-actions"),editButton=el("button","profile-edit-primary","✎ Edit profile"),shareButton=el("button","profile-share-primary","↗ Share");editButton.type=shareButton.type="button";editButton.addEventListener("click",editProfile);shareButton.addEventListener("click",async()=>{const url=location.origin+"/?profile="+encodeURIComponent(p.username);const shareData={title:p.display_name+" on TIKBOOK",text:"Follow @"+p.username+" on TIKBOOK",url};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);shareButton.textContent="✓ Link copied";setTimeout(()=>shareButton.textContent="↗ Share",1800)}else{const input=el("input","");input.value=url;wrap.append(input);input.select();document.execCommand("copy");input.remove();shareButton.textContent="✓ Link copied";setTimeout(()=>shareButton.textContent="↗ Share",1800)}}catch(err){if(err.name!=="AbortError")console.warn("Profile share unavailable",err)}});menuButton.type="button";menuButton.setAttribute("aria-label","Open profile menu");menuButton.addEventListener("click",openProfileMenu);toolActions.append(editButton,shareButton,menuButton);profileTools.append(toolActions);wrap.append(profileTools);
-  const cover=el("div","tiktok-profile-cover");if(p.cover_url){cover.style.backgroundImage="linear-gradient(180deg,#0001,#0005),url("+JSON.stringify(p.cover_url)+")"}wrap.append(cover);
-  const avatar=el("div","avatar avatar-me tiktok-profile-avatar");setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
+  const cover=el("div","tiktok-profile-cover");if(p.cover_url){cover.style.backgroundImage="linear-gradient(180deg,#0001,#0005),url("+JSON.stringify(p.cover_url)+")";cover.classList.add("has-cover")}const coverAdd=el("button","tiktok-cover-add","＋ Add cover");coverAdd.type="button";coverAdd.addEventListener("click",()=>editProfile("cover"));cover.append(coverAdd);wrap.append(cover);
+  const avatar=el("div","avatar avatar-me tiktok-profile-avatar");setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});const avatarAdd=el("button","tiktok-avatar-add","＋");avatarAdd.type="button";avatarAdd.setAttribute("aria-label","Add or change profile photo");avatarAdd.title="Add profile photo";avatarAdd.addEventListener("click",()=>editProfile("avatar"));avatar.append(avatarAdd);
   const name=el("h2","tiktok-profile-name",p.display_name);if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
   const handle=el("p","tiktok-profile-handle","@"+p.username);
   const stats=el("div","tiktok-profile-stats");
@@ -1049,23 +1049,68 @@ function showSettingsInfo(title,message){
  d.append(head,el("p","settings-dialog-copy",message));document.body.append(d);
  d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
 }
-async function editProfile(){
+async function uploadProfileImage(file,status){
+ if(!file||!String(file.type||"").startsWith("image/"))throw new Error("Choose an image file.");
+ if(file.size>25*1024*1024)throw new Error("Choose an image smaller than 25 MB.");
+ const auth=await api("/api/uploads/imagekit-auth");
+ if(!auth.publicKey||!auth.token||!auth.signature||!auth.expire)throw new Error("Secure image upload is not configured correctly.");
+ const data=new FormData();data.append("file",file,file.name||("tikbook-profile-"+Date.now()+".jpg"));data.append("fileName",(file.name||"tikbook-profile.jpg").replace(/[\\/]/g,"_"));data.append("publicKey",auth.publicKey);data.append("token",auth.token);data.append("expire",String(auth.expire));data.append("signature",auth.signature);data.append("folder","/tikbook/profiles");
+ status.textContent="Uploading image…";
+ return await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","https://upload.imagekit.io/api/v1/files/upload");xhr.timeout=180000;xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent="Uploading image · "+Math.round(e.loaded/e.total*100)+"%"};xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.url)resolve(body.url);else reject(new Error("Image upload failed ("+xhr.status+"): "+String(body.message||body.error||xhr.responseText||"Please try again").slice(0,240)))};xhr.onerror=()=>reject(new Error("Upload connection interrupted. Check your internet and try again."));xhr.ontimeout=()=>reject(new Error("Image upload timed out. Please retry."));xhr.send(data)});
+}
+async function editProfile(focusMode=""){
  if(!currentUser){showAuth();return}
  const old=document.getElementById("profile-edit-dialog");if(old)old.remove();
  const d=el("dialog","profile-edit-dialog");d.id="profile-edit-dialog";
- const head=el("div","profile-edit-head");head.append(el("div","profile-edit-logo","t"),el("div","", "EDIT YOUR PROFILE"));
- const close=el("button","profile-edit-close","×");close.type="button";close.addEventListener("click",()=>d.close());head.append(close);
+ const head=el("div","profile-edit-head");head.append(el("div","profile-edit-logo","t"),el("div","","EDIT YOUR PROFILE"));
+ const close=el("button","profile-edit-close","×");close.type="button";close.setAttribute("aria-label","Close profile editor");close.addEventListener("click",()=>d.close());head.append(close);
  const form=el("form","profile-edit-form");form.method="dialog";
  const preview=el("div","profile-edit-preview"),av=el("div","avatar avatar-me profile-edit-avatar");setAvatar(av,currentUser);preview.append(av,el("div","profile-edit-preview-copy",currentUser.displayName||currentUser.username));form.append(preview);
+ const imageState={avatar:{file:null,image:null,url:currentUser.avatarKey||"",zoom:1,x:50,y:50,fit:"fill",objectUrl:null},cover:{file:null,image:null,url:currentUser.coverUrl||"",zoom:1,x:50,y:50,fit:"fill",objectUrl:null}};
+ const cropCards=el("div","profile-image-edit-grid");
+ function makeImageEditor(kind,title,description,shape){
+  const state=imageState[kind],card=el("section","profile-image-editor profile-image-editor-"+kind),top=el("div","profile-image-editor-top"),copy=el("div","profile-image-editor-copy");
+  copy.append(el("strong","",title),el("small","",description));
+  const choose=el("button","profile-image-choose","＋ Add photo");choose.type="button";
+  const file=el("input","profile-image-file");file.type="file";file.accept="image/jpeg,image/png,image/webp,image/gif,image/avif";file.hidden=true;
+  choose.addEventListener("click",()=>file.click());top.append(copy,choose);
+  const stage=el("div","profile-image-stage profile-image-stage-"+kind),img=el("img","profile-image-stage-img");img.alt=title+" preview";img.draggable=false;
+  const plus=el("span","profile-image-plus","＋");plus.setAttribute("aria-hidden","true");stage.append(img,plus);
+  const fitRow=el("div","profile-image-fit-row"),fitLabel=el("span","","Image fit"),fit=el("select","profile-image-fit");[["fill","Fill frame"],["fit","Fit entire image"]].forEach(([v,l])=>{const o=el("option","",l);o.value=v;fit.append(o)});fit.value="fill";fitRow.append(fitLabel,fit);
+  const controls=el("div","profile-image-controls");
+  const control=(label,min,max,value,step=1)=>{const wrap=el("label","profile-image-control"),line=el("span","",label),out=el("output","",String(value));const input=el("input","");input.type="range";input.min=min;input.max=max;input.step=step;input.value=value;input.addEventListener("input",()=>{out.textContent=label==="Zoom"?Number(input.value).toFixed(1)+"×":input.value+"%";state[label==="Zoom"?"zoom":label==="Horizontal position"?"x":"y"]=Number(input.value);updatePreview()});line.append(out);wrap.append(line,input);controls.append(wrap);return input};
+  const zoom=control("Zoom",1,3,1,.05),horizontal=control("Horizontal position",0,100,50),vertical=control("Vertical position",0,100,50);
+  fit.addEventListener("change",()=>{state.fit=fit.value;updatePreview()});
+  function updatePreview(){if(!state.image)return;img.style.objectFit=state.fit==="fit"?"contain":"cover";img.style.objectPosition=state.x+"% "+state.y+"%";img.style.transform=state.fit==="fit"?"scale("+state.zoom+")":"scale("+state.zoom+")";stage.classList.toggle("is-empty",false)}
+  file.addEventListener("change",()=>{const selected=file.files?.[0];if(!selected)return;if(!selected.type.startsWith("image/")){alert("Choose a photo file.");file.value="";return}if(selected.size>25*1024*1024){alert("Choose an image smaller than 25 MB.");file.value="";return}
+   if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.file=selected;state.objectUrl=URL.createObjectURL(selected);const image=new Image();image.onload=()=>{state.image=image;img.src=state.objectUrl;state.zoom=1;state.x=state.y=50;zoom.value=1;horizontal.value=vertical.value=50;zoom.dispatchEvent(new Event("input"));horizontal.dispatchEvent(new Event("input"));vertical.dispatchEvent(new Event("input"));updatePreview()};image.onerror=()=>{status.textContent="This image could not be opened. Try another photo."};image.src=state.objectUrl;
+   choose.textContent="＋ Change photo";
+  });
+  card.append(top,file,stage,fitRow,controls);cropCards.append(card);updatePreview();return card;
+ }
+ makeImageEditor("avatar","Profile photo","Square image · displayed in a circle","circle");
+ makeImageEditor("cover","Profile background","Wide cover image · landscape layout","wide");
+ form.append(cropCards);
  const field=(label,id,value,placeholder,multiline=false)=>{const wrap=el("label","profile-field"),cap=el("span","",label),input=el(multiline?"textarea":"input","profile-edit-input");input.id=id;input.value=value||"";input.placeholder=placeholder;if(multiline){input.maxLength=160;input.rows=3}else input.type="text";wrap.append(cap,input);form.append(wrap);return input};
- const name=field("DISPLAY NAME","edit-display-name",currentUser.displayName,"Your creator name"),bio=field("BIO","edit-bio",currentUser.bio,"What do you create?",true),avatarUrl=field("PROFILE PHOTO URL","edit-avatar-url",currentUser.avatarKey,"Paste an HTTPS image link"),coverUrl=field("PROFILE COVER PHOTO URL","edit-cover-url",currentUser.coverUrl,"Paste an HTTPS wide image link"),category=field("CREATOR CATEGORY","edit-creator-category",currentUser.creatorCategory,"e.g. Musician, Comedian, Fashion");category.maxLength=40;
+ const name=field("DISPLAY NAME","edit-display-name",currentUser.displayName,"Your creator name"),bio=field("BIO","edit-bio",currentUser.bio,"What do you create?",true),category=field("CREATOR CATEGORY","edit-creator-category",currentUser.creatorCategory,"e.g. Musician, Comedian, Fashion");category.maxLength=40;
  const website=field("WEBSITE LINK","edit-website-url",currentUser.websiteUrl,"https://yourwebsite.com"),instagram=field("INSTAGRAM LINK","edit-instagram-url",currentUser.instagramUrl,"https://instagram.com/username"),tiktok=field("TIKTOK LINK","edit-tiktok-url",currentUser.tiktokUrl,"https://tiktok.com/@username"),youtube=field("YOUTUBE LINK","edit-youtube-url",currentUser.youtubeUrl,"https://youtube.com/@channel");
- const hint=el("p","profile-edit-hint","Add a wide cover image, choose your creator category and link your official pages. Links must start with https://.");form.append(hint);
+ const hint=el("p","profile-edit-hint","Choose a photo, adjust zoom and position, then save. Use Fill frame to crop to the layout or Fit entire image to keep the whole picture visible. Maximum 25 MB per image.");form.append(hint);
  const error=el("p","profile-edit-error","");form.append(error);
  const actions=el("div","profile-edit-actions"),cancel=el("button","profile-edit-cancel","Cancel");cancel.type="button";cancel.addEventListener("click",()=>d.close());const save=el("button","profile-edit-save","Save changes");save.type="submit";actions.append(cancel,save);form.append(actions);
- form.addEventListener("submit",async e=>{e.preventDefault();if(!name.value.trim()){error.textContent="Please enter a display name.";return}save.disabled=true;save.textContent="Saving…";error.textContent="";try{const x=await api("/api/profile",{method:"PATCH",body:JSON.stringify({displayName:name.value.trim(),bio:bio.value.trim(),avatarUrl:avatarUrl.value.trim(),coverUrl:coverUrl.value.trim(),creatorCategory:category.value.trim(),websiteUrl:website.value.trim(),instagramUrl:instagram.value.trim(),tiktokUrl:tiktok.value.trim(),youtubeUrl:youtube.value.trim()})});currentUser=x.user;updateUserUI();d.close();await renderProfile()}catch(x){error.textContent=x.message;save.disabled=false;save.textContent="Save changes"}});
- d.append(head,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+ function makeCroppedBlob(state,width,height){return new Promise((resolve,reject)=>{try{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");ctx.fillStyle="#171525";ctx.fillRect(0,0,width,height);const im=state.image;if(!im){resolve(null);return}const scale=(state.fit==="fit"?Math.min(width/im.width,height/im.height):Math.max(width/im.width,height/im.height))*state.zoom;const dw=im.width*scale,dh=im.height*scale;const dx=(width-dw)*(state.x/100),dy=(height-dh)*(state.y/100);ctx.drawImage(im,dx,dy,dw,dh);canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare the selected image.")),"image/jpeg",.92)}catch(e){reject(e)}})}
+ form.addEventListener("submit",async e=>{e.preventDefault();if(!name.value.trim()){error.textContent="Please enter a display name.";return}save.disabled=true;save.textContent="Saving…";error.textContent="";
+  try{
+   for(const [kind,state] of Object.entries(imageState)){if(state.file){error.textContent="Preparing "+(kind==="avatar"?"profile photo":"cover photo")+"…";const blob=await makeCroppedBlob(state,kind==="avatar"?900:1800,kind==="avatar"?900:600);const file=new File([blob],"tikbook-"+kind+"-"+Date.now()+".jpg",{type:"image/jpeg"});state.url=await uploadProfileImage(file,error)}}
+   error.textContent="Saving profile…";
+   const x=await api("/api/profile",{method:"PATCH",body:JSON.stringify({displayName:name.value.trim(),bio:bio.value.trim(),avatarUrl:imageState.avatar.url,coverUrl:imageState.cover.url,creatorCategory:category.value.trim(),websiteUrl:website.value.trim(),instagramUrl:instagram.value.trim(),tiktokUrl:tiktok.value.trim(),youtubeUrl:youtube.value.trim()})});
+   currentUser=x.user;updateUserUI();d.close();await renderProfile();
+  }catch(x){error.textContent=x.message||"Could not save your profile.";save.disabled=false;save.textContent="Save changes"}
+ });
+ d.append(head,form);document.body.append(d);d.addEventListener("close",()=>{Object.values(imageState).forEach(s=>{if(s.objectUrl)URL.revokeObjectURL(s.objectUrl)});d.remove()},{once:true});d.showModal();
+ if(focusMode==="avatar")d.querySelector(".profile-image-editor-avatar .profile-image-choose")?.click();
+ if(focusMode==="cover")d.querySelector(".profile-image-editor-cover .profile-image-choose")?.click();
 }
+
 function setNavActive(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view))}
 
 
