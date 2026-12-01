@@ -499,3 +499,26 @@ body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-s
 .post-stats-modern .comment-count{border:0;background:transparent;padding:3px 0;color:#858298;cursor:pointer}
 .post-stats-modern .view-total{margin-left:auto}
 @media(max-width:700px){.post-actions-modern{gap:3px}.post-actions-modern button{min-height:42px;font-size:22px}.post-actions-modern .big-like{font-size:24px}.post-stats-modern{gap:10px}.post-stats-modern .like-total,.post-stats-modern .comment-count,.post-stats-modern .view-total{font-size:10px}}
+
+
+/* TIKBOOK activity centre and unread indicators */
+.notification-nav-link{position:relative;gap:10px}
+.notification-count-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ed477c;color:#fff;font-size:10px;font-weight:900;line-height:1}
+.notification-count-badge[hidden]{display:none!important}
+.notification-nav-link .notification-count-badge{margin-left:auto}
+.notification-top-button{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--text);font-size:21px;cursor:pointer}
+.notification-top-button .notification-count-badge{position:absolute;right:-6px;top:-6px;min-width:17px;height:17px;font-size:9px;border:2px solid var(--surface,#fff)}
+.notification-center{display:grid;gap:12px}
+.notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
+.notification-filters{display:flex;gap:5px;flex-wrap:wrap}
+.notification-filter{border:0;border-radius:9px;padding:9px 13px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;cursor:pointer}
+.notification-filter.active{background:#f2eaff;color:#7549ba}
+.notification-mark-read{min-height:36px;padding:8px 11px;white-space:nowrap}
+.notification-mark-read:disabled{opacity:.45;cursor:default}
+.notification-item{position:relative;min-height:72px}
+.notification-item.notification-unread{background:linear-gradient(100deg,#fff8fc,#fff);border-color:#efb4cc;box-shadow:0 3px 12px #e84c8c0d}
+.notification-unread-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#ed477c;margin-left:auto}
+.notification-icon-like{color:#ed477c}
+.notification-icon-comment{color:#7550b8}
+.notification-icon-follow,.notification-icon-follow_request{color:#168a75}
+@media(max-width:700px){.notification-top-button{width:34px;height:34px;border-radius:10px}.notification-toolbar{align-items:flex-start}.notification-filters{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.notification-filter{padding:9px 4px}.notification-mark-read{width:100%}.notification-item{padding:12px;gap:9px}.notification-icon{width:35px;height:35px;flex:0 0 35px}.notification-copy strong{font-size:12px}}
