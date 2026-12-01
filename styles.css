@@ -1552,3 +1552,20 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .tiktok-profile-top{padding-top:0!important}
 .tiktok-profile-bio.profile-bio-empty{color:#9b93a6!important;font-style:italic!important}
 @media(max-width:480px){.profile-tools-bar{padding:10px 9px!important}.profile-tools-actions{gap:5px!important}.profile-tools-actions button{min-height:35px!important;padding:0 9px!important;font-size:11px!important}.profile-tools-actions .profile-menu-trigger{width:35px!important;padding:0!important}.tiktok-profile-cover{min-height:118px!important}}
+
+
+
+/* Creator gallery polish */
+.tiktok-profile-tab{gap:9px}
+.tiktok-profile-tab-count{display:inline-grid;place-items:center;min-width:22px;height:21px;padding:0 6px;border-radius:999px;background:#f0eef5;color:#777486;font-size:10px;font-style:normal;font-weight:800}
+.tiktok-profile-tab.active .tiktok-profile-tab-count{background:#eee7ff;color:#7048b5}
+.tiktok-post-tile{isolation:isolate}
+.tiktok-post-tile .tiktok-tile-media{transition:transform .22s ease;will-change:transform}
+.tiktok-post-tile:hover .tiktok-tile-media{transform:scale(1.035)}
+.tiktok-tile-overlay{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:22px 9px 8px;background:linear-gradient(transparent,#080611b8);color:#fff;font-size:10px;font-weight:750;opacity:0;transition:opacity .18s ease}
+.tiktok-post-tile:hover .tiktok-tile-overlay,.tiktok-post-tile:focus-visible .tiktok-tile-overlay{opacity:1}
+.tiktok-pinned-label{position:absolute;z-index:2;left:8px;top:8px;padding:5px 8px;border:1px solid #ffffff55;border-radius:999px;background:#171322d9;color:#fff;font-size:9px;font-weight:850;letter-spacing:.45px;box-shadow:0 3px 12px #0003}
+.tiktok-tile-video:after{content:"▶";position:absolute;right:9px;bottom:9px;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#100d19a8;color:#fff;font-size:11px;pointer-events:none}
+.tiktok-profile-grid{contain:layout paint}
+@media(max-width:600px){.tiktok-tile-overlay{opacity:1;padding:18px 6px 6px;font-size:9px}.tiktok-profile-tab-count{min-width:19px;height:19px;font-size:9px}.tiktok-pinned-label{left:5px;top:5px;padding:4px 6px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.tiktok-post-tile .tiktok-tile-media,.tiktok-tile-overlay{transition:none}}
