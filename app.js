@@ -915,6 +915,22 @@ async function renderCreatorProgramAdmin(){
   feed.replaceChildren(wrap);
  }catch(e){feed.replaceChildren(el("div","card empty-feed",e.message))}
 }
+async function renderPublicAnnouncements(){
+ try{
+  const data=await api("/api/announcements");
+  const items=Array.isArray(data.announcements)?data.announcements:[];
+  if(!items.length)return;
+  const banner=el("section","tikbook-announcement");
+  banner.setAttribute("aria-label","TIKBOOK platform announcement");
+  banner.append(el("span","founder-kicker","✦ TIKBOOK UPDATE"));
+  banner.append(el("h3","",items[0].title||"Announcement"));
+  banner.append(el("p","",items[0].body||""));
+  const date=items[0].created_at?new Date(String(items[0].created_at).replace(" ","T")+"Z").toLocaleDateString():"";
+  if(date)banner.append(el("small","muted","Posted "+date));
+  feed.prepend(banner);
+ }catch(error){console.warn("Announcements unavailable",error.message)}
+}
+
 async function renderFounderContentManager(){
  if(!currentUser||String(currentUser.username||"").toLowerCase()!=="biberkiller"){setPage("Access restricted","Founder tools are private.");feed.replaceChildren(el("div","card empty-feed","You do not have permission to manage founder content."));return}
  setPage("Founder Content Manager","Prepare featured placements and platform announcements. Everything stays private until a future publishing release.");
@@ -1254,7 +1270,7 @@ async function loadSidebarSuggestions(){
   });
  }catch(err){panel.append(el("p","muted suggestion-empty","Creator suggestions are temporarily unavailable."))}
 }
-async function renderView(view){currentView=view;document.body.classList.remove("immersive-home");const backButton=document.getElementById("global-back");if(backButton)backButton.hidden=view==="home";setNavActive(view);document.querySelector(".stories-section").style.display=["home","following"].includes(view)?"":"none";document.querySelector(".composer").style.display=["home","following"].includes(view)?"":"none";document.querySelector(".feed-heading").style.display=["home","following"].includes(view)?"":"none";document.querySelectorAll(".feed-tabs .tab").forEach(b=>b.classList.toggle("active",b.dataset.feed===(view==="following"?"following":"for-you")));if(view==="home"){setPage("Your TIKBOOK feed","A fresh mix of creators, conversations and videos.");await renderPosts("/api/feed?mode=for-you")}else if(view==="following"){setPage("Following","Posts from creators you follow.");await renderPosts("/api/feed?mode=following")}else if(view==="discover")await renderDiscover();else if(view==="reels")await renderReels();else if(view==="profile")await renderProfile();else if(view==="bookmarks")await renderBookmarks();else if(view==="sounds")await renderSounds();else if(view==="notifications"){await renderNotifications()}else if(view==="inbox"){renderInbox()}else if(view==="settings"){renderSettings()}else if(view==="blocked"){await renderBlockedAccounts()}else if(view==="security"){await renderSecuritySessions()}else if(view==="analytics"){renderCreatorAnalytics()}else if(view==="creator-growth"){renderCreatorGrowth()}else if(view==="monetization"){renderCreatorMonetization()}else if(view==="creator-program-admin"){renderCreatorProgramAdmin()}else if(view==="creator-review"){renderCreatorReview()}else if(view==="founder"){renderFounderDashboard()}else if(view==="referrals"){renderReferrals()}else if(view==="marketplace"){await renderMarketplace()}else if(view==="promote"){await renderPromote()}else if(view==="verification"){await renderVerification()}else if(view==="verification-admin"){await renderVerificationAdmin()}else if(view==="moderation"){await renderModeration()}}
+async function renderView(view){currentView=view;document.body.classList.remove("immersive-home");const backButton=document.getElementById("global-back");if(backButton)backButton.hidden=view==="home";setNavActive(view);document.querySelector(".stories-section").style.display=["home","following"].includes(view)?"":"none";document.querySelector(".composer").style.display=["home","following"].includes(view)?"":"none";document.querySelector(".feed-heading").style.display=["home","following"].includes(view)?"":"none";document.querySelectorAll(".feed-tabs .tab").forEach(b=>b.classList.toggle("active",b.dataset.feed===(view==="following"?"following":"for-you")));if(view==="home"){setPage("Your TIKBOOK feed","A fresh mix of creators, conversations and videos.");await renderPosts("/api/feed?mode=for-you");await renderPublicAnnouncements()}else if(view==="following"){setPage("Following","Posts from creators you follow.");await renderPosts("/api/feed?mode=following")}else if(view==="discover")await renderDiscover();else if(view==="reels")await renderReels();else if(view==="profile")await renderProfile();else if(view==="bookmarks")await renderBookmarks();else if(view==="sounds")await renderSounds();else if(view==="notifications"){await renderNotifications()}else if(view==="inbox"){renderInbox()}else if(view==="settings"){renderSettings()}else if(view==="blocked"){await renderBlockedAccounts()}else if(view==="security"){await renderSecuritySessions()}else if(view==="analytics"){renderCreatorAnalytics()}else if(view==="creator-growth"){renderCreatorGrowth()}else if(view==="monetization"){renderCreatorMonetization()}else if(view==="creator-program-admin"){renderCreatorProgramAdmin()}else if(view==="creator-review"){renderCreatorReview()}else if(view==="founder"){renderFounderDashboard()}else if(view==="referrals"){renderReferrals()}else if(view==="marketplace"){await renderMarketplace()}else if(view==="promote"){await renderPromote()}else if(view==="verification"){await renderVerification()}else if(view==="verification-admin"){await renderVerificationAdmin()}else if(view==="moderation"){await renderModeration()}}
 const viewHistory=[];
 function prefetchView(view){
  const routes={home:["/api/feed?mode=for-you"],following:["/api/feed?mode=following"],discover:["/api/hashtags/trending","/api/discover?q="],reels:["/api/reels"],profile:currentUser?["/api/users/"+encodeURIComponent(currentUser.username)]:[],bookmarks:currentUser?["/api/bookmarks"]:[],sounds:["/api/sounds"],marketplace:["/api/products","/api/shops"]};
