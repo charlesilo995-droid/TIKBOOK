@@ -192,7 +192,7 @@ document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Ent
 
 
 const mediaFileInput=document.getElementById("post-media-file");
-mediaFileInput?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!currentUser){mediaFileInput.value="";showAuth();return}if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){alert("Choose an image or video file.");mediaFileInput.value="";return}if(file.size>20*1024*1024){alert("Choose a file smaller than 20 MB.");mediaFileInput.value="";return}selectedMediaFile=file;document.getElementById("post-media-url").value="";document.getElementById("post-media-type").value=detectMediaType(file)||"image";showSelectedMedia(file)});
+mediaFileInput?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!currentUser){mediaFileInput.value="";showAuth();return}if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){alert("Choose an image or video file.");mediaFileInput.value="";return}if(file.size>25*1024*1024){alert("Choose a file smaller than 20 MB.");mediaFileInput.value="";return}selectedMediaFile=file;document.getElementById("post-media-url").value="";document.getElementById("post-media-type").value=detectMediaType(file)||"image";showSelectedMedia(file)});
 document.getElementById("remove-post-media")?.addEventListener("click",()=>{clearSelectedMedia();if(mediaFileInput)mediaFileInput.value=""});
 document.getElementById("story-viewer-close")?.addEventListener("click",()=>document.getElementById("story-viewer").close());
 refresh().then(renderStories);
