@@ -129,9 +129,102 @@ function el(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=
 function setPage(title,subtitle){document.getElementById("page-title").textContent=title;document.getElementById("page-subtitle").textContent=subtitle}
 function postCopy(value){const p=el("p","post-copy");const bits=String(value||"").split(/(#[a-z0-9_]{2,40})/gi);bits.forEach(bit=>{if(/^#[a-z0-9_]{2,40}$/i.test(bit)){const b=el("button","hashtag-link",bit);b.addEventListener("click",()=>renderHashtag(bit.slice(1)));p.append(b)}else p.append(document.createTextNode(bit))});return p}
 async function renderHashtag(tag){currentView="hashtag";setNavActive(null);setPage("#"+tag,"Posts using this hashtag.");feed.replaceChildren(el("p","muted","Loading hashtag…"));try{const d=await api("/api/hashtags/"+encodeURIComponent(tag));feed.replaceChildren();if(!d.posts.length)feed.append(el("div","card empty-feed","No public posts use this hashtag yet."));d.posts.forEach(p=>feed.append(postCard(p)))}catch(x){feed.replaceChildren(el("p","muted",x.message))}}
-async function renderStories(){const box=document.getElementById("stories");if(!box)return;try{const d=await api("/api/stories");box.replaceChildren();const add=el("button","story add-story");add.innerHTML='<span class="story-ring"><b>＋</b></span><small>Your story</small>';add.addEventListener("click",addStory);box.append(add);(d.stories||[]).forEach(s=>{const b=el("button","story");const ring=el("span","story-ring ring-pink",s.display_name.trim().slice(0,2).toUpperCase());const label=el("small","",s.display_name+(s.location?" · 📍 "+s.location:""));b.append(ring,label);b.addEventListener("click",()=>openStory(s));box.append(b)})}catch{}}
-async function addStory(){if(!currentUser){showAuth();return}const old=document.getElementById("story-create-dialog");if(old)old.remove();const d=el("dialog","post-dialog story-create-dialog");d.id="story-create-dialog";const head=el("div","dialog-head");head.append(el("h2","","Create a story"));const close=el("button","close-dialog","×");close.type="button";close.addEventListener("click",()=>d.close());head.append(close);const form=el("form","story-create-form");form.method="dialog";const caption=el("textarea","story-create-caption");caption.maxLength=500;caption.placeholder="Add a thought or caption…";caption.rows=3;const pick=el("label","media-pick");pick.append(el("strong","","Choose a photo or video"),el("small","","Story disappears after 24 hours · up to 25 MB"));const file=el("input","");file.type="file";file.accept="image/*,video/*";file.setAttribute("capture","environment");pick.append(file);const preview=el("div","story-create-preview"),location=el("input","story-location-input");location.type="text";location.maxLength=80;location.placeholder="Add a location (optional), e.g. Port Harcourt";const soundLabel=el("label","story-sound-label","♫ Add a sound (optional)"),soundSelect=el("select","market-input");soundSelect.append(el("option","","No added sound"));soundSelect.options[0].value="";try{const sounds=await api("/api/sounds");(sounds.sounds||[]).forEach(x=>{const o=el("option","",x.title+" — "+x.artist);o.value=x.audio_url;soundSelect.append(o)})}catch{}soundLabel.append(soundSelect);const status=el("p","story-upload-status","Choose a photo or video, or post text only.");let selected=null,objectUrl=null;file.addEventListener("change",()=>{selected=file.files?.[0]||null;preview.replaceChildren();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;if(!selected)return;if(!detectMediaType(selected)){status.textContent="Choose a supported photo or video.";selected=null;file.value="";return}if(selected.size>25*1024*1024){status.textContent="Choose a file smaller than 25 MB.";selected=null;file.value="";return}objectUrl=URL.createObjectURL(selected);const media=el(detectMediaType(selected)==="video"?"video":"img","story-preview-media");media.src=objectUrl;if(media.tagName==="VIDEO"){media.controls=true;media.muted=true}else media.alt="Story preview";preview.append(media);status.textContent=selected.name+" is ready to upload."});const publish=el("button","primary-button","Share story");publish.type="submit";form.append(caption,pick,preview,location,soundLabel,status,publish);form.addEventListener("submit",async e=>{e.preventDefault();if(!caption.value.trim()&&!selected){status.textContent="Add text or choose a photo/video.";return}publish.disabled=true;publish.textContent="Sharing…";try{let mediaUrl="",mediaType="";if(selected){const uploaded=await uploadPostMedia(selected);mediaUrl=uploaded.mediaUrl;mediaType=uploaded.mediaType}await api("/api/stories",{method:"POST",body:JSON.stringify({body:caption.value.trim(),mediaUrl,mediaType,location:location.value.trim(),soundUrl:soundSelect.value})});d.close();await renderStories()}catch(x){status.textContent=x.message;publish.disabled=false;publish.textContent="Share story"}});d.append(head,form);document.body.append(d);d.addEventListener("close",()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);d.remove()},{once:true});d.showModal()}
-function openStory(s){const box=document.getElementById("story-viewer-content");box.replaceChildren();box.append(el("strong","",s.display_name+" · @"+s.username));if(s.media_key){const media=el(s.media_type==="video"?"video":"img","story-media");media.src=s.media_key;if(s.media_type==="video"){media.controls=true;media.autoplay=true;media.playsInline=true}else media.alt="Story";box.append(media)}if(s.body)box.append(el("p","story-viewer-caption",s.body));if(s.sound_url){const audio=el("audio","story-sound-player");audio.controls=true;audio.src=s.sound_url;audio.preload="none";box.append(audio)}document.getElementById("story-viewer").showModal()}
+let storyItems=[],activeStoryIndex=0;
+async function renderStories(){
+ const box=document.getElementById("stories");if(!box)return;
+ try{
+  const d=await api("/api/stories");storyItems=d.stories||[];box.replaceChildren();
+  const add=el("button","story add-story");add.type="button";
+  const addRing=el("span","story-ring story-add-ring");addRing.append(el("b","","＋"));
+  add.append(addRing,el("small","","Your story"));add.addEventListener("click",addStory);box.append(add);
+  const seenUsers=new Set();
+  storyItems.forEach((s,index)=>{
+   if(seenUsers.has(s.user_id))return;seenUsers.add(s.user_id);
+   const group=storyItems.map((item,i)=>({item,i})).filter(x=>x.item.user_id===s.user_id);
+   const b=el("button","story");b.type="button";
+   const ring=el("span","story-ring story-ring-live", ""),avatar=el("span","story-avatar");
+   setAvatar(avatar,{displayName:s.display_name,avatarKey:s.avatar_key});
+   ring.append(avatar);const label=el("small","",s.display_name+(group.length>1?" · "+group.length:""));
+   b.append(ring,label);b.addEventListener("click",()=>openStory(s,index));box.append(b)
+  });
+ }catch{}
+}
+async function addStory(){
+ if(!currentUser){showAuth();return}
+ const old=document.getElementById("story-create-dialog");if(old)old.remove();
+ const d=el("dialog","post-dialog story-create-dialog");d.id="story-create-dialog";
+ const head=el("div","dialog-head story-create-head"),heading=el("div","story-create-heading");
+ heading.append(el("small","story-create-kicker","SHARE A MOMENT"),el("h2","","Create your story"));
+ const close=el("button","close-dialog","×");close.type="button";close.setAttribute("aria-label","Close story creator");close.addEventListener("click",()=>d.close());head.append(heading,close);
+ const form=el("form","story-create-form");form.method="dialog";
+ const caption=el("textarea","story-create-caption");caption.maxLength=500;caption.placeholder="What's happening? Add a caption…";caption.rows=3;
+ const pick=el("label","story-media-picker"),pickIcon=el("span","story-picker-icon","＋"),pickCopy=el("span","story-picker-copy");
+ pickCopy.append(el("strong","","Add photo or video"),el("small","","Vertical media works best · Maximum 25 MB"));
+ const file=el("input","");file.type="file";file.accept="image/*,video/*";pick.append(pickIcon,pickCopy,file);
+ const preview=el("div","story-create-preview"),location=el("input","story-location-input");location.type="text";location.maxLength=80;location.placeholder="＋ Add a location (optional)";
+ const soundLabel=el("label","story-sound-label","♫ Add a sound (optional)"),soundSelect=el("select","market-input");
+ soundSelect.append(el("option","","No added sound"));soundSelect.options[0].value="";
+ try{const sounds=await api("/api/sounds");(sounds.sounds||[]).forEach(x=>{const o=el("option","",x.title+" — "+x.artist);o.value=x.audio_url;soundSelect.append(o)})}catch{}
+ soundLabel.append(soundSelect);
+ const status=el("p","story-upload-status","Choose a photo or video, or share a text-only story.");
+ let selected=null,objectUrl=null;
+ file.addEventListener("change",()=>{
+  selected=file.files?.[0]||null;preview.replaceChildren();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
+  if(!selected)return;
+  if(!detectMediaType(selected)){status.textContent="Choose a supported photo or video.";selected=null;file.value="";return}
+  if(selected.size>25*1024*1024){status.textContent="Choose a file smaller than 25 MB.";selected=null;file.value="";return}
+  objectUrl=URL.createObjectURL(selected);const media=el(detectMediaType(selected)==="video"?"video":"img","story-preview-media");media.src=objectUrl;
+  if(media.tagName==="VIDEO"){media.controls=true;media.muted=true;media.playsInline=true}else media.alt="Story preview";
+  preview.append(media);status.textContent=selected.name+" is ready to upload."
+ });
+ const publish=el("button","primary-button story-publish","Share story");publish.type="submit";
+ form.append(caption,pick,preview,location,soundLabel,status,publish);
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();if(!caption.value.trim()&&!selected){status.textContent="Add text or choose a photo/video.";return}
+  publish.disabled=true;publish.textContent="Sharing story…";
+  try{
+   let mediaUrl="",mediaType="";if(selected){const uploaded=await uploadPostMedia(selected);mediaUrl=uploaded.mediaUrl;mediaType=uploaded.mediaType}
+   await api("/api/stories",{method:"POST",body:JSON.stringify({body:caption.value.trim(),mediaUrl,mediaType,location:location.value.trim(),soundUrl:soundSelect.value})});
+   d.close();await renderStories()
+  }catch(x){status.textContent=x.message;publish.disabled=false;publish.textContent="Share story"}
+ });
+ d.append(head,form);document.body.append(d);d.addEventListener("close",()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);d.remove()},{once:true});d.showModal()
+}
+function openStory(s,index){
+ if(!Array.isArray(storyItems)||!storyItems.length)storyItems=[s];
+ activeStoryIndex=Number.isInteger(index)?index:Math.max(0,storyItems.findIndex(x=>x.id===s.id));
+ const dialog=document.getElementById("story-viewer"),box=document.getElementById("story-viewer-content");
+ const head=dialog.querySelector(".dialog-head"),heading=head?.querySelector("h2");
+ if(heading)heading.textContent="Stories";
+ function show(indexToShow){
+  activeStoryIndex=Math.max(0,Math.min(storyItems.length-1,indexToShow));
+  const item=storyItems[activeStoryIndex];box.replaceChildren();
+  const frame=el("section","story-fullscreen-frame");
+  const progress=el("div","story-progress-track");
+  storyItems.forEach((x,i)=>{const segment=el("span","story-progress-segment");segment.classList.toggle("complete",i<activeStoryIndex);segment.classList.toggle("current",i===activeStoryIndex);progress.append(segment)});
+  const top=el("div","story-fullscreen-top"),identity=el("div","story-fullscreen-identity"),av=el("div","avatar story-viewer-avatar");
+  setAvatar(av,{displayName:item.display_name,avatarKey:item.avatar_key});
+  const details=el("span","story-viewer-details");details.append(el("strong","",item.display_name),el("small","",item.location?"📍 "+item.location:(item.created_at?new Date(String(item.created_at).replace(" ","T")+"Z").toLocaleString(undefined,{hour:"numeric",minute:"2-digit"}):"TIKBOOK story")));
+  identity.append(av,details);
+  const actions=el("div","story-viewer-actions"),prev=el("button","story-nav-button","‹"),next=el("button","story-nav-button","›"),close=el("button","story-close-button","×");
+  prev.type=next.type=close.type="button";prev.setAttribute("aria-label","Previous story");next.setAttribute("aria-label","Next story");close.setAttribute("aria-label","Close story");
+  prev.disabled=activeStoryIndex===0;next.disabled=activeStoryIndex===storyItems.length-1;
+  prev.addEventListener("click",()=>show(activeStoryIndex-1));next.addEventListener("click",()=>show(activeStoryIndex+1));close.addEventListener("click",()=>dialog.close());
+  actions.append(prev,next,close);top.append(identity,actions);
+  const stage=el("div","story-fullscreen-stage");
+  if(item.media_key){
+   const media=el(item.media_type==="video"?"video":"img","story-fullscreen-media");media.src=item.media_key;
+   if(item.media_type==="video"){media.controls=true;media.autoplay=true;media.playsInline=true;media.preload="metadata"}else{media.alt="Story by "+item.display_name;media.loading="eager"}
+   stage.append(media)
+  }else stage.classList.add("story-text-only");
+  if(item.body){const caption=el("p","story-viewer-caption",item.body);stage.append(caption)}
+  if(item.sound_url){const audio=el("audio","story-sound-player");audio.controls=true;audio.src=item.sound_url;audio.preload="none";stage.append(audio)}
+  const footer=el("div","story-fullscreen-footer");footer.append(el("small","",String(activeStoryIndex+1)+" of "+storyItems.length+" stories"),el("small","","Stories disappear after 24 hours"));
+  frame.append(progress,top,stage,footer);box.append(frame);
+ }
+ show(activeStoryIndex);dialog.showModal()
+}
+
 async function renderBookmarks(){setPage("Saved posts","Posts you've bookmarked.");feed.replaceChildren(el("p","muted","Loading saved posts…"));try{const d=await api("/api/bookmarks");feed.replaceChildren();if(!d.posts.length)feed.append(el("div","card empty-feed","You haven't saved any posts yet. Use Save on a post to keep it here."));d.posts.forEach(p=>feed.append(postCard(p)))}catch(x){feed.replaceChildren(el("div","card empty-feed",x.message))}}
 async function renderSounds(){setPage("Sound library","Discover and share audio links you have permission to use.");feed.replaceChildren();const wrap=el("div","sound-library"),add=el("button","primary-button","＋ Add a sound");add.addEventListener("click",async()=>{if(!currentUser){showAuth();return}const title=prompt("Sound title:");if(!title?.trim())return;const artist=prompt("Artist / creator name:",currentUser.displayName)||currentUser.displayName;const audioUrl=prompt("Direct HTTPS audio URL (use audio you own or have permission to share):");if(!audioUrl)return;try{await api("/api/sounds",{method:"POST",body:JSON.stringify({title,artist,audioUrl})});await renderSounds()}catch(x){alert(x.message)}});wrap.append(add);const list=el("div","sound-list");wrap.append(list);feed.append(wrap);try{const d=await api("/api/sounds");if(!d.sounds.length)list.append(el("div","card empty-feed","No sounds yet. Add an original sound or audio you have permission to share."));d.sounds.forEach(s=>{const card=el("div","card sound-card"),meta=el("div","sound-meta");meta.append(el("strong","",s.title),el("small","",s.artist+" · @"+s.username));const audio=el("audio","sound-player");audio.controls=true;audio.preload="none";audio.src=s.audio_url;card.append(meta,audio);list.append(card)})}catch(x){list.append(el("div","card empty-feed",x.message))}}
 function getViewSessionKey(){try{let key=sessionStorage.getItem("tikbook_view_session");if(!key){key=crypto.randomUUID().replace(/-/g,"");sessionStorage.setItem("tikbook_view_session",key)}return key}catch{return "session_"+Math.random().toString(36).slice(2)+Date.now().toString(36)}}
