@@ -14,7 +14,12 @@ registerForm.addEventListener("submit",async e=>{e.preventDefault();const vals=O
 document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authMode)));document.getElementById("auth-close").addEventListener("click",()=>authDialog.close());
 async function authButton(){if(!currentUser){showAuth();return}try{await api("/api/auth/logout",{method:"POST",body:"{}"})}catch{}clearToken();currentUser=null;updateUserUI();await renderView(currentView)}document.getElementById("top-auth").addEventListener("click",authButton);document.getElementById("side-auth").addEventListener("click",authButton);
 function openComposer(){if(!currentUser){showAuth();return}dialog.showModal();postText.focus()}["hero-create","side-create","main-create-nav","composer-open","composer-send","mobile-create"].forEach(id=>document.getElementById(id)?.addEventListener("click",openComposer));
-form.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){dialog.close();showAuth();return}const body=postText.value.trim(),mediaUrl=document.getElementById("post-media-url")?.value.trim()||"",mediaType=document.getElementById("post-media-type")?.value||"";if(!body&&!mediaUrl)return;const b=form.querySelector('button[type="submit"]');b.disabled=true;b.textContent="Publishing…";try{await api("/api/posts",{method:"POST",body:JSON.stringify({body,mediaUrl,mediaType})});postText.value="";document.getElementById("post-media-url").value="";dialog.close();await renderView(currentView)}catch(x){alert(x.message)}finally{b.disabled=false;b.textContent="Publish post"}});
+let selectedMediaFile=null,selectedMediaPreviewUrl=null;
+function clearSelectedMedia(){selectedMediaFile=null;if(selectedMediaPreviewUrl)URL.revokeObjectURL(selectedMediaPreviewUrl);selectedMediaPreviewUrl=null;const preview=document.getElementById("post-media-preview");if(preview)preview.replaceChildren();const url=document.getElementById("post-media-url");if(url)url.value="";const type=document.getElementById("post-media-type");if(type)type.value="";const status=document.getElementById("upload-status");if(status)status.textContent="Choose a photo or video. It will upload when you publish."}
+function showSelectedMedia(file){const preview=document.getElementById("post-media-preview");if(!preview)return;preview.replaceChildren();if(selectedMediaPreviewUrl)URL.revokeObjectURL(selectedMediaPreviewUrl);selectedMediaPreviewUrl=URL.createObjectURL(file);const media=document.createElement(file.type.startsWith("video/")?"video":"img");media.src=selectedMediaPreviewUrl;media.className="composer-preview-media";if(media.tagName==="VIDEO"){media.controls=true;media.playsInline=true;media.muted=true}else media.alt="Selected post preview";preview.append(media);const status=document.getElementById("upload-status");if(status)status.textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB · Ready to upload"}
+async function uploadPostMedia(file){const status=document.getElementById("upload-status");if(status)status.textContent="Preparing secure upload…";const auth=await api("/api/uploads/imagekit-auth");const data=new FormData();data.append("file",file);data.append("fileName",file.name);data.append("publicKey",auth.publicKey);data.append("token",auth.token);data.append("expire",String(auth.expire));data.append("signature",auth.signature);data.append("folder","/tikbook");if(status)status.textContent="Uploading your media…";const response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:data});const uploaded=await response.json().catch(()=>({}));if(!response.ok||!uploaded.url)throw new Error(uploaded.message||uploaded.error||"Media upload failed. Please try again.");return {mediaUrl:uploaded.url,mediaType:file.type.startsWith("video/")?"video":"image"}}
+form.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){dialog.close();showAuth();return}const body=postText.value.trim();let mediaUrl=document.getElementById("post-media-url")?.value.trim()||"",mediaType=document.getElementById("post-media-type")?.value||"";if(!body&&!mediaUrl&&!selectedMediaFile){alert("Add a caption or choose a photo/video first.");return}if(selectedMediaFile&&(selectedMediaFile.size>20*1024*1024)){alert("Choose a file smaller than 20 MB.");return}const b=form.querySelector('button[type="submit"]');b.disabled=true;b.textContent="Publishing…";try{if(selectedMediaFile){const uploaded=await uploadPostMedia(selectedMediaFile);mediaUrl=uploaded.mediaUrl;mediaType=uploaded.mediaType}const status=document.getElementById("upload-status");if(status)status.textContent="Publishing your post…";await api("/api/posts",{method:"POST",body:JSON.stringify({body,mediaUrl,mediaType})});postText.value="";if(captionCounter)captionCounter.textContent="0 / 2,000";clearSelectedMedia();dialog.close();await renderView(currentView)}catch(x){alert(x.message);const status=document.getElementById("upload-status");if(status)status.textContent=x.message}finally{b.disabled=false;b.textContent="Publish post"}});
+
 const captionCounter=document.getElementById("caption-count");if(postText&&captionCounter){postText.addEventListener("input",()=>captionCounter.textContent=postText.value.length+" / 2,000");}
 function el(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
 function setPage(title,subtitle){document.getElementById("page-title").textContent=title;document.getElementById("page-subtitle").textContent=subtitle}
@@ -167,25 +172,7 @@ document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Ent
 
 
 const mediaFileInput=document.getElementById("post-media-file");
-mediaFileInput?.addEventListener("change",async e=>{
- const file=e.target.files?.[0];if(!file)return;
- if(!currentUser){mediaFileInput.value="";showAuth();return}
- if(file.size>20*1024*1024){alert("For now, choose a file smaller than 20 MB.");mediaFileInput.value="";return}
- const hint=document.getElementById("upload-status");if(hint)hint.textContent="Preparing secure upload…";
- mediaFileInput.disabled=true;
- try{
-  const auth=await api("/api/uploads/imagekit-auth");
-  const data=new FormData();data.append("file",file);data.append("fileName",file.name);data.append("publicKey",auth.publicKey);data.append("token",auth.token);data.append("expire",String(auth.expire));data.append("signature",auth.signature);data.append("folder","/tikbook");
-  if(hint)hint.textContent="Uploading media…";
-  const response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:data});
-  const uploaded=await response.json().catch(()=>({}));
-  if(!response.ok||!uploaded.url)throw new Error(uploaded.message||uploaded.error||"ImageKit upload failed.");
-  document.getElementById("post-media-url").value=uploaded.url;
-  document.getElementById("post-media-type").value=file.type.startsWith("video/")?"video":"image";
-  if(hint)hint.textContent="Upload complete. Your media is ready to publish.";
- }catch(err){if(hint)hint.textContent=err.message;alert(err.message)}
- finally{mediaFileInput.disabled=false;mediaFileInput.value=""}
-});
-
+mediaFileInput?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!currentUser){mediaFileInput.value="";showAuth();return}if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){alert("Choose an image or video file.");mediaFileInput.value="";return}if(file.size>20*1024*1024){alert("Choose a file smaller than 20 MB.");mediaFileInput.value="";return}selectedMediaFile=file;document.getElementById("post-media-url").value="";document.getElementById("post-media-type").value=file.type.startsWith("video/")?"video":"image";showSelectedMedia(file)});
+document.getElementById("remove-post-media")?.addEventListener("click",()=>{clearSelectedMedia();if(mediaFileInput)mediaFileInput.value=""});
 document.getElementById("story-viewer-close")?.addEventListener("click",()=>document.getElementById("story-viewer").close());
 refresh().then(renderStories);
