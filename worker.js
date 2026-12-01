@@ -141,6 +141,31 @@ export default {
     const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO comments(id,post_id,user_id,body) VALUES(?,?,?,?)").bind(id,commentsRoute[1],user.id,content).run();
     return json({ok:true,comment:{id,body:content,username:user.username,display_name:user.display_name}},201,corsHeaders);
    }
+   if(path==="/api/conversations"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your inbox"},401,corsHeaders);
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT m.body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) AS unread_count FROM users u WHERE u.id<>? AND EXISTS(SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id)) ORDER BY last_message_at DESC LIMIT 100").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+    return json({ok:true,conversations:rows.results||[]},200,corsHeaders);
+   }
+   const messageRoute=path.match(/^\/api\/messages\/([a-z0-9_.-]{2,30})$/i);
+   if(messageRoute&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view messages"},401,corsHeaders);
+    const other=await env.DB.prepare("SELECT id,username,display_name,avatar_key,is_verified FROM users WHERE username=?").bind(messageRoute[1].toLowerCase()).first();
+    if(!other)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    await env.DB.prepare("UPDATE messages SET read_at=datetime('now') WHERE sender_id=? AND recipient_id=? AND read_at IS NULL").bind(other.id,user.id).run();
+    const rows=await env.DB.prepare("SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,m.read_at,u.username,u.display_name,u.avatar_key FROM messages m JOIN users u ON u.id=m.sender_id WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?) ORDER BY m.created_at ASC,m.rowid ASC LIMIT 300").bind(user.id,other.id,other.id,user.id).all();
+    return json({ok:true,creator:other,messages:rows.results||[]},200,corsHeaders);
+   }
+   if(messageRoute&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to send a message"},401,corsHeaders);
+    const other=await env.DB.prepare("SELECT id,username,display_name FROM users WHERE username=?").bind(messageRoute[1].toLowerCase()).first();
+    if(!other)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    if(other.id===user.id)return json({ok:false,error:"You cannot message yourself"},400,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
+    const content=String(body.body||"").trim();if(!content||content.length>2000)return json({ok:false,error:"Message must contain 1–2,000 characters"},400,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO messages(id,sender_id,recipient_id,body) VALUES(?,?,?,?)").bind(id,user.id,other.id,content).run();
+    const created=await env.DB.prepare("SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,m.read_at,u.username,u.display_name,u.avatar_key FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=?").bind(id).first();
+    return json({ok:true,message:created},201,corsHeaders);
+   }
    if(path==="/api/profile"&&request.method==="PATCH"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to edit your profile"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
