@@ -492,6 +492,8 @@ async function renderReels(){
   const observers=[];
   reels.forEach((p,index)=>{
    const card=postCard(p);card.classList.add("reel-card-pro");card.dataset.reelIndex=String(index);
+   card.querySelector(".repost-button")?.remove();
+   card.querySelector(".post-options-button")?.remove();
    const video=card.querySelector("video.post-media");
    if(video){
     video.classList.add("reel-video-pro");video.muted=true;video.loop=true;video.playsInline=true;video.preload=index<2?"auto":"metadata";video.controls=true;
