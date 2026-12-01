@@ -473,13 +473,13 @@ export default {
    }
    if(path==="/api/auth/sessions"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view sessions"},401,corsHeaders);
-    const match=(request.headers.get("authorization")||"").match(/^Bearer\\s+([a-f0-9]{64})$/i);const currentHash=match?await digest(match[1]):"";
+    const match=(request.headers.get("authorization")||"").match(/^Bearer\s+([a-f0-9]{64})$/i);const currentHash=match?await digest(match[1]):"";
     const rows=await env.DB.prepare("SELECT id,created_at,expires_at,CASE WHEN token_hash=? THEN 1 ELSE 0 END AS is_current FROM sessions WHERE user_id=? AND expires_at>? ORDER BY created_at DESC").bind(currentHash,user.id,new Date().toISOString()).all();
     return json({ok:true,sessions:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/auth/sessions/revoke-others"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage sessions"},401,corsHeaders);
-    const match=(request.headers.get("authorization")||"").match(/^Bearer\\s+([a-f0-9]{64})$/i);if(!match)return json({ok:false,error:"Current session not found"},401,corsHeaders);
+    const match=(request.headers.get("authorization")||"").match(/^Bearer\s+([a-f0-9]{64})$/i);if(!match)return json({ok:false,error:"Current session not found"},401,corsHeaders);
     const currentHash=await digest(match[1]);await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND token_hash<>?").bind(user.id,currentHash).run();
     return json({ok:true,message:"Other sessions signed out"},200,corsHeaders);
    }
