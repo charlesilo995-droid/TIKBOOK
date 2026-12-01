@@ -287,7 +287,8 @@ export default {
     let body={};try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
     const code=String(body.code||"").trim().toLowerCase(),type=String(body.type||""),visitorKey=String(body.visitorKey||"");
     if(!["click","install"].includes(type)||! /^[a-z0-9_]{3,24}$/.test(code)||! /^[a-zA-Z0-9_-]{20,80}$/.test(visitorKey))return json({ok:false,error:"Invalid referral event"},400,corsHeaders);
-    const ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(code).first();
+    let ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(code).first();
+    if(!ref){const owner=await env.DB.prepare("SELECT id FROM users WHERE username=?").bind(code).first();if(owner){await env.DB.prepare("INSERT OR IGNORE INTO referral_codes(user_id,code) VALUES(?,?)").bind(owner.id,code).run();ref={user_id:owner.id}}}
     if(!ref)return json({ok:false,error:"Referral link not found"},404,corsHeaders);
     await env.DB.prepare("INSERT OR IGNORE INTO referral_events(id,referrer_user_id,event_type,visitor_key) VALUES(?,?,?,?)").bind(crypto.randomUUID(),ref.user_id,type,visitorKey).run();
     return json({ok:true,recorded:true},200,corsHeaders);
@@ -316,6 +317,7 @@ export default {
     const pw=await hashPassword(password), userId=crypto.randomUUID();
     stage = "register:insert-user";
     await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name,seller_enabled) VALUES (?,?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName,sellerEnabled).run();
+    await ensureReferralTables(env);await env.DB.prepare("INSERT OR IGNORE INTO referral_codes(user_id,code) VALUES(?,?)").bind(userId,username).run();
     if(referralCode&&/^[a-z0-9_]{3,24}$/.test(referralCode)){await ensureReferralTables(env);const ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(referralCode).first();if(ref&&ref.user_id!==userId)await env.DB.prepare("INSERT OR IGNORE INTO referral_events(id,referrer_user_id,event_type,visitor_key,referred_user_id) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),ref.user_id,"signup","signup_"+userId,userId).run();}
     stage = "register:fetch-user";
     const user=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id = ?").bind(userId).first();
