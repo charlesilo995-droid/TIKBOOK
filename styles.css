@@ -99,3 +99,85 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(127,73,255,.12),transpa
 .chat-input:focus{border-color:#a66aff}.chat-send{width:44px;height:44px;border:0;border-radius:50%;background:var(--grad);font-size:18px}
 .profile-message-button{margin-left:8px;border:1px solid #ffffff22;background:#ffffff0c;border-radius:10px;padding:10px 15px;font-size:11px;font-weight:700}
 @media(max-width:700px){.inbox-shell,.chat-shell{padding:14px}.chat-shell{min-height:60vh}.chat-messages{max-height:55vh}.chat-bubble{max-width:88%}}
+
+
+/* TIKBOOK bright polish refresh */
+:root{color-scheme:light;--bg:#f5f6fb;--panel:#ffffff;--panel2:#f0f1f8;--line:#e7e7f0;--text:#202033;--muted:#77788d;--pink:#f34f91;--purple:#8765f5;--grad:linear-gradient(115deg,#f34f91 0%,#9568fa 55%,#5e9df6 100%)}
+body{background:radial-gradient(ellipse at 10% 0%,#fff0f7 0,transparent 32%),radial-gradient(ellipse at 90% 8%,#edf0ff 0,transparent 30%),var(--bg);color:var(--text);font-family:"Plus Jakarta Sans","DM Sans",sans-serif;font-size:15px;letter-spacing:-.12px}
+button,input,textarea,select{font-family:inherit}
+.sidebar{background:rgba(255,255,255,.94);border-right:1px solid #e8e8f2;box-shadow:8px 0 30px #33304a08}
+.brand,.mobile-brand{font-family:"Plus Jakarta Sans",sans-serif;color:#25243a;font-weight:800;letter-spacing:-1px}
+.brand-mark{width:38px;height:38px;border-radius:13px;box-shadow:0 7px 18px #b46ce94a;position:relative}
+.brand-glyph{font-size:27px;text-shadow:0 1px 0 #ffffff55}
+.brand-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;right:5px;top:5px;box-shadow:0 0 0 3px #ffffff35}
+.side-label,.eyebrow{color:#8d6b98}
+.nav-links{gap:9px}
+.nav-link{color:#6f7085;padding:13px 12px;border-radius:13px;font-size:14px;font-weight:700;transition:background .18s,transform .18s,color .18s}
+.nav-link:hover{background:#f6efff;color:#5c43a5;transform:translateX(2px)}
+.nav-link.active{background:linear-gradient(100deg,#fff0f6,#f2efff);color:#7549ba;box-shadow:inset 0 0 0 1px #f0e3ff}
+.nav-link.active:before{left:-20px;background:var(--grad)}
+.nav-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#f2f1f8;color:#77728d;flex:none}
+.nav-link.active .nav-icon{background:var(--grad);color:white;box-shadow:0 5px 13px #a276e344}
+.nav-icon svg,.mobile-nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar{background:#ffffffed;border-bottom-color:#e9e8f1;box-shadow:0 5px 22px #34304b08}
+.search-box{background:#f6f6fb;border-color:#e7e6f0;color:#85849a}
+.search-box input{color:#29283d;font-size:13px}
+.search-box input::placeholder{color:#9998aa}
+.icon-button{color:#77748c}
+.avatar{box-shadow:0 2px 8px #27203a12}
+.content-grid{gap:32px}
+.welcome-row h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:30px;font-weight:800;color:#25243a;letter-spacing:-1.1px}
+.muted{color:#85869a;font-size:13px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.5px}
+.section-heading h2,.feed-heading h2{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;color:#29283d;font-size:16px}
+.stories{gap:21px}
+.story small{font-size:11px;color:#72738a;font-weight:600}
+.story-ring{box-shadow:0 4px 12px #8d69bb20}
+.story-ring b{background:#fff;color:#47435c}
+.add-story .story-ring b{background:#fff;color:#b65d99}
+.card,.side-panel{background:rgba(255,255,255,.96);border-color:#e9e8f1;box-shadow:0 8px 28px #34304b0a}
+.composer-prompt{background:#f7f7fb;border-color:#ecebf3;color:#85849a;font-size:13px}
+.composer-tools{color:#77778e;font-size:12px}
+.tab{color:#77778e;font-weight:700}
+.tab.active{background:#eee8ff;color:#704bb9}
+.post-author strong,.suggestion-info strong{color:#2b2a40;font-size:13px}
+.post-author small,.suggestion-info small{color:#85859a}
+.post-copy{color:#515268;font-size:14px;line-height:1.8}
+.post-menu{color:#89889a}
+.post-stats{color:#85859a;border-bottom-color:#eeeef4;font-size:11px}
+.post-actions button{color:#77778d;font-weight:700;font-size:12px;padding:8px;border-radius:9px}
+.post-actions button:hover{background:#f6f1ff;color:#8354c5}
+.trend{color:#302e45}
+.trend small,.trend span{color:#8b8ba0}
+.trend strong{font-size:14px}
+.footer-links{color:#9090a2}
+.creator-card{background:linear-gradient(145deg,#fff0f7,#f1edff);border-color:#eee0fa;box-shadow:0 8px 22px #bd91e51a}
+.creator-card strong{color:#3c3450}
+.creator-card p{color:#79758b}
+.creator-icon{color:#e35c9a}
+.small-primary,.primary-button{box-shadow:0 7px 17px #a66be533;transition:transform .18s,box-shadow .18s}
+.small-primary:hover,.primary-button:hover{transform:translateY(-1px);box-shadow:0 10px 22px #a66be544}
+.follow-button{background:#f2edff!important;color:#7752bd!important;border:1px solid #e6dcfb!important}
+.mobile-nav{background:#ffffffed;border-top:1px solid #e9e8f1;box-shadow:0 -8px 28px #35304b0d}
+.mobile-nav button{color:#85849a;font-weight:700}
+.mobile-nav button.active{color:#8555c7}
+.mobile-nav button.create-nav-button{background:var(--grad);color:#fff;border-radius:15px;box-shadow:0 6px 15px #a66be544}
+.mobile-nav button small{font-size:10px}
+input,textarea,select{color:#29283e}
+dialog,.post-dialog,.profile-edit-dialog{background:#fff;color:#29283e;border:1px solid #e9e5f2;box-shadow:0 25px 90px #30264b30}
+dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
+.auth-form label,.profile-field{color:#66657c}
+.auth-form input,.profile-edit-input,.chat-input,.inbox-search{background:#f7f7fb!important;color:#29283e!important;border-color:#e8e7f0!important}
+.profile-hero,.inbox-shell,.chat-shell,.settings-row{background:#fff;border-color:#e9e8f1;box-shadow:0 8px 28px #34304b0a}
+.profile-identity h2,.profile-menu-title,.inbox-heading,.chat-person strong{color:#29283e}
+.profile-bio,.profile-menu-info small,.chat-person small{color:#77778d}
+.profile-menu-item{border-color:#efedf4;color:#38364d}
+.profile-menu-item:hover,.settings-row:hover{background:#faf8ff}
+.conversation-row,.inbox-search-result{color:#343249}
+.conversation-row:hover,.inbox-search-result:hover{background:#f7f3ff}
+.chat-messages{background:#f8f8fc}
+.chat-bubble{background:#fff;color:#38364b;border:1px solid #ecebf2}
+.chat-bubble.mine{background:linear-gradient(130deg,#f8e9f4,#eeeaff);color:#38304c;border-color:#eadcf5}
+.chat-compose{background:#fff;border-color:#ecebf2}
+.settings-info strong{color:#333149}
+@media(max-width:760px){.topbar{background:#ffffffed}.welcome-row h1{font-size:26px}.content-grid{padding-top:23px}.mobile-nav{padding-bottom:env(safe-area-inset-bottom)}}
