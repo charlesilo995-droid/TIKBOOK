@@ -1595,3 +1595,12 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .connection-follow{min-width:86px;padding:8px 12px;border:0;border-radius:9px;background:linear-gradient(115deg,#ff4d83,#a56bff);color:#fff;font-size:11px;font-weight:800}
 .connection-follow.is-following{background:#f0edf6;color:#655b78}
 @media(max-width:600px){.connections-dialog{width:calc(100vw - 20px);border-radius:17px}.connections-dialog-head{padding:17px}.connections-list{max-height:55vh}}
+
+
+/* Interactive public creator stats */
+.public-creator-stat-button{appearance:none;border:0;background:transparent;font:inherit;cursor:pointer;border-radius:10px;padding:7px 10px;transition:background .16s,transform .16s}
+.public-creator-stat-button:hover{background:#f1eef8}
+.public-creator-stat-button:active{transform:scale(.96)}
+.public-creator-stat-button:disabled{cursor:default}
+.public-creator-stat-button:disabled:hover{background:transparent}
+.public-creator-actions button{min-height:40px}
