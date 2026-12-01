@@ -19,12 +19,9 @@
       <nav class="nav-links" aria-label="Main navigation">
         <button class="nav-link active" data-view="home"><span>⌂</span> Home</button>
         <button class="nav-link" data-view="discover"><span>⌕</span> Discover</button>
-        <button class="nav-link" data-view="reels"><span>▷</span> Reels</button>
-        <button class="nav-link" data-view="following"><span>♡</span> Following</button>
-        <button class="nav-link" data-view="bookmarks"><span>▣</span> Saved posts</button>
-        <button class="nav-link" data-view="sounds"><span>♫</span> Sound library</button>
-        <button class="nav-link" data-view="notifications"><span>♧</span> Notifications <i class="dot"></i></button>
-        <button class="nav-link" data-view="profile"><span>◎</span> My profile</button>
+        <button class="nav-link" id="main-create-nav"><span>＋</span> Create</button>
+        <button class="nav-link" data-view="inbox"><span>✉</span> Inbox</button>
+        <button class="nav-link" data-view="profile"><span>◎</span> Profile</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="creator-card"><div class="creator-icon">✦</div><strong>Your voice matters.</strong><p>Share what you create with the world.</p><button id="side-create" class="small-primary">Create a post</button></div>
@@ -59,7 +56,7 @@
       </div>
     </main>
   </div>
-  <nav class="mobile-nav"><button class="active" data-view="home">⌂<small>Home</small></button><button data-view="discover">⌕<small>Discover</small></button><button data-view="reels">▷<small>Reels</small></button><button data-view="bookmarks">▣<small>Saved</small></button><button data-view="sounds">♫<small>Sounds</small></button><button id="mobile-create">＋<small>Create</small></button><button data-view="notifications">♧<small>Alerts</small></button><button data-view="profile">◎<small>Profile</small></button></nav>
+  <nav class="mobile-nav" aria-label="Main navigation"><button class="active" data-view="home">⌂<small>Home</small></button><button data-view="discover">⌕<small>Discover</small></button><button id="mobile-create" class="create-nav-button">＋<small>Create</small></button><button data-view="inbox">✉<small>Inbox</small></button><button data-view="profile">◎<small>Profile</small></button></nav>
 
   <dialog id="auth-dialog" class="post-dialog auth-dialog">
     <div class="dialog-head"><h2 id="auth-title">Welcome to TIKBOOK</h2><button class="close-dialog" id="auth-close" aria-label="Close">×</button></div>
