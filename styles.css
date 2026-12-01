@@ -1329,3 +1329,52 @@ h1,h2,h3{letter-spacing:-.045em}
  .mobile-nav button svg{width:28px!important;height:28px!important}
  .mobile-nav button.create-nav-button{width:56px!important;height:56px!important}
 }
+
+
+/* Premium compact mobile header */
+.topbar{
+ position:sticky!important;top:0!important;z-index:950!important;
+ display:flex!important;align-items:center!important;gap:12px!important;
+ min-height:72px!important;padding:10px 20px!important;
+ background:#fff!important;border-bottom:1px solid #ececf2!important;
+ box-shadow:0 3px 18px #211b3510!important;
+}
+.mobile-brand{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important}
+.mobile-brand .brand-mark{width:42px!important;height:42px!important}
+.topbar .search-box{
+ display:flex!important;align-items:center!important;gap:10px!important;
+ flex:1 1 340px!important;max-width:560px!important;min-width:0!important;
+ height:46px!important;padding:0 14px!important;border-radius:14px!important;
+ background:#f5f5f9!important;border:1px solid #e7e7ef!important;
+}
+.topbar .search-box>span{font-size:22px!important;color:#85859a!important}
+.topbar .search-box input{width:100%!important;min-width:0!important;background:transparent!important;border:0!important;outline:0!important;font-size:14px!important}
+.top-actions{display:flex!important;align-items:center!important;gap:10px!important;margin-left:auto!important;flex:0 0 auto!important}
+.top-actions .notification-top-button,.top-actions .icon-button{
+ position:relative!important;display:grid!important;place-items:center!important;
+ width:43px!important;height:43px!important;border:1px solid #e7e7ef!important;
+ border-radius:13px!important;background:#fff!important;color:#29283b!important;font-size:20px!important;
+}
+.top-actions .top-avatar{width:43px!important;height:43px!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #e7d9f6!important}
+.top-actions .auth-button{min-height:42px!important;padding:0 15px!important;border-radius:12px!important;background:#211b2c!important;color:#fff!important;font-weight:800!important}
+@media(max-width:700px){
+ .topbar{height:66px!important;min-height:66px!important;padding:8px 12px!important;gap:9px!important}
+ .global-back-button{display:none!important}
+ .mobile-brand .brand-mark{width:38px!important;height:38px!important}
+ .topbar .search-box{height:42px!important;flex:1 1 auto!important;padding:0 10px!important;border-radius:12px!important}
+ .topbar .search-box input{font-size:12px!important}
+ .topbar .search-box input::placeholder{font-size:11px!important}
+ .top-actions{gap:7px!important}
+ .top-actions .notification-top-button,.top-actions .icon-button{width:38px!important;height:38px!important;border-radius:11px!important;font-size:18px!important}
+ .top-actions .top-avatar{width:38px!important;height:38px!important}
+ .top-actions .auth-button{min-height:38px!important;padding:0 10px!important;font-size:11px!important}
+}
+@media(max-width:390px){
+ .topbar{gap:7px!important;padding-left:9px!important;padding-right:9px!important}
+ .mobile-brand .brand-mark{width:34px!important;height:34px!important}
+ .top-actions{gap:5px!important}
+ .top-actions .icon-button{display:none!important}
+ .top-actions .notification-top-button{width:34px!important;height:34px!important}
+ .top-actions .top-avatar{width:34px!important;height:34px!important}
+ .top-actions .auth-button{padding:0 8px!important;font-size:10px!important}
+}
