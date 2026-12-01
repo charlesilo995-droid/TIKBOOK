@@ -370,16 +370,20 @@ async function renderDiscover(){
  hero.append(eyebrow,title,sub);
  const searchWrap=el("div","discover-search-wrap"),searchIcon=el("span","discover-search-icon","⌕"),search=el("input","discover-input");
  search.type="search";search.setAttribute("aria-label","Search creators and posts");search.placeholder="Search creators, posts or hashtags…";search.value=document.getElementById("search").value;
- const clear=el("button","discover-clear","×");clear.type="button";clear.setAttribute("aria-label","Clear search");clear.hidden=!search.value;clear.addEventListener("click",()=>{search.value="";document.getElementById("search").value="";clear.hidden=true;run()});
+ const clear=el("button","discover-clear","×");clear.type="button";clear.setAttribute("aria-label","Clear search");clear.hidden=!search.value;clear.addEventListener("click",()=>{search.value="";document.getElementById("search").value="";clear.hidden=true;search.focus();run()});
  searchWrap.append(searchIcon,search,clear);
+ const suggestions=el("div","discover-suggestions");suggestions.hidden=true;
+ let trendingItems=[];
+ function paintSuggestions(){const q=search.value.trim().toLowerCase().replace(/^#/,"");suggestions.replaceChildren();const matches=trendingItems.filter(x=>!q||x.tag.toLowerCase().includes(q)).slice(0,6);if(!matches.length){suggestions.hidden=true;return}suggestions.append(el("p","discover-suggestions-label",q?"Matching hashtags":"Trending searches"));matches.forEach(x=>{const b=el("button","discover-suggestion");b.type="button";b.append(el("span","discover-suggestion-hash","#"),el("strong","",x.tag),el("small","",Number(x.post_count||0).toLocaleString()+" posts"));b.addEventListener("click",()=>{search.value="#"+x.tag;document.getElementById("search").value=search.value;suggestions.hidden=true;run();renderHashtag(x.tag)});suggestions.append(b)});suggestions.hidden=false}
+ search.addEventListener("focus",paintSuggestions);search.addEventListener("blur",()=>setTimeout(()=>{suggestions.hidden=true},160));
  const trendPanel=el("section","discover-trend-panel"),trendHead=el("div","discover-section-heading");
  trendHead.append(el("h2","","Trending topics"),el("span","","POPULAR NOW"));
  const tags=el("div","discover-tags");
  trendPanel.append(trendHead,tags);
  const results=el("div","discover-results");
- wrap.append(hero,searchWrap,trendPanel,results);feed.append(wrap);
+ wrap.append(hero,searchWrap,suggestions,trendPanel,results);feed.append(wrap);
  try{
-  const t=await api("/api/hashtags/trending");
+  const t=await api("/api/hashtags/trending");trendingItems=t.hashtags||[];
   if((t.hashtags||[]).length){(t.hashtags||[]).slice(0,12).forEach((x,i)=>{
    const b=el("button","discover-tag");b.append(el("span","discover-tag-rank",String(i+1).padStart(2,"0")),el("span","discover-tag-copy", "#"+x.tag),el("small","discover-tag-count",Number(x.post_count||0).toLocaleString()+" posts"));
    b.addEventListener("click",()=>renderHashtag(x.tag));tags.append(b)
@@ -451,8 +455,8 @@ async function renderDiscover(){
    results.append(postSection);
   }catch(x){if(thisRequest===requestNo)results.replaceChildren(el("div","card discover-empty",x.message+" Try again in a moment."))}
  }
- search.addEventListener("input",()=>{clear.hidden=!search.value.trim();clearTimeout(timer);timer=setTimeout(run,300)});
- search.addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(timer);run()}});
+ search.addEventListener("input",()=>{clear.hidden=!search.value.trim();paintSuggestions();clearTimeout(timer);timer=setTimeout(run,300)});
+ search.addEventListener("keydown",e=>{if(e.key==="Escape"){suggestions.hidden=true;search.blur()}if(e.key==="Enter"){suggestions.hidden=true;clearTimeout(timer);run()}});
  run();
 }
 
