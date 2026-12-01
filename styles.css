@@ -1726,3 +1726,25 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .share-center-option strong{font-size:13px}
 .share-center-option small{font-size:11px;color:var(--muted)}
 .share-center-option:disabled{opacity:.6}
+
+/* TikTok-inspired vertical For You and Following feed */
+#feed.tiktok-home-feed{display:grid;gap:18px;min-width:0}
+#feed.tiktok-home-feed .tiktok-media-post{position:relative;overflow:hidden;border-radius:18px;background:#111;padding:14px}
+#feed.tiktok-home-feed .tiktok-media-post .post-head{position:relative;z-index:1}
+#feed.tiktok-home-feed .tiktok-media-post .post-media{width:100%;height:min(72vh,720px);max-height:720px;aspect-ratio:9/16;object-fit:cover;margin:12px auto;border-radius:13px;background:#050505}
+#feed.tiktok-home-feed .tiktok-video-post .post-media{object-fit:contain}
+#feed.tiktok-home-feed .tiktok-media-post .post-copy{margin:10px 2px;line-height:1.55}
+#feed.tiktok-home-feed .tiktok-media-post .post-actions{padding-top:12px;border-top:1px solid #ffffff16}
+#feed.tiktok-home-feed .tiktok-media-post .post-actions button{min-height:38px;padding:7px 10px;border-radius:10px;background:#ffffff0b;color:#eee;font-size:12px}
+#feed.tiktok-home-feed .tiktok-media-post .post-actions button:active{background:#ffffff20}
+#feed.tiktok-home-feed .tiktok-media-post .post-stats{border-color:#ffffff18;color:#c4c0cb}
+#feed.tiktok-home-feed .tiktok-media-post .post-author small{color:#bcb7c5}
+#feed.tiktok-home-feed .tiktok-media-post .creator-link{color:#fff}
+#feed.tiktok-home-feed .tiktok-media-post .post-location-label{display:block;margin:7px 2px;color:#c6c1ce}
+@media(max-width:700px){
+ #feed.tiktok-home-feed{gap:12px}
+ #feed.tiktok-home-feed .tiktok-media-post{padding:10px;border-radius:15px}
+ #feed.tiktok-home-feed .tiktok-media-post .post-media{height:min(66vh,620px);max-height:620px;aspect-ratio:9/16}
+ #feed.tiktok-home-feed .tiktok-media-post .post-actions{gap:4px;justify-content:space-between}
+ #feed.tiktok-home-feed .tiktok-media-post .post-actions button{flex:1;padding:8px 3px;font-size:11px}
+}
