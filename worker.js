@@ -362,8 +362,9 @@ export default {
     const blocked=viewer&&!isOwner?await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,profile.id,profile.id,viewer.id).first():null;
     if(blocked)return json({ok:false,error:"This profile is unavailable"},404,corsHeaders);
     const followsProfile=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
+    const followRequest=viewer&&!isOwner?await env.DB.prepare("SELECT 1 FROM follow_requests WHERE requester_id=? AND target_id=?").bind(viewer.id,profile.id).first():null;
     if(profile.account_visibility==="only_me"&&!isOwner)return json({ok:false,error:"This account is private"},404,corsHeaders);
-    if(profile.account_visibility==="private"&&!isOwner&&!followsProfile)return json({ok:true,profile:{id:profile.id,username:profile.username,display_name:profile.display_name,avatar_key:profile.avatar_key,is_verified:profile.is_verified,account_visibility:"private",followers:profile.followers,following:profile.following,post_count:0,followed:false,total_likes:0},posts:[],likedPosts:[],savedPosts:[],repostedPosts:[]},200,corsHeaders);
+    if(profile.account_visibility==="private"&&!isOwner&&!followsProfile)return json({ok:true,profile:{id:profile.id,username:profile.username,display_name:profile.display_name,avatar_key:profile.avatar_key,is_verified:profile.is_verified,account_visibility:"private",followers:profile.followers,following:profile.following,post_count:0,followed:false,requested:!!followRequest,total_likes:0},posts:[],likedPosts:[],savedPosts:[],repostedPosts:[]},200,corsHeaders);
     const postSelect="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS pinned_posts (user_id TEXT NOT NULL,post_id TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,post_id))").run();
     const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY EXISTS(SELECT 1 FROM pinned_posts pp WHERE pp.post_id=p.id AND pp.user_id=p.user_id) DESC,(SELECT pp.created_at FROM pinned_posts pp WHERE pp.post_id=p.id AND pp.user_id=p.user_id) DESC,p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
@@ -376,7 +377,7 @@ export default {
     }
     const likes=await env.DB.prepare("SELECT COALESCE(SUM((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)),0) AS total FROM posts p WHERE p.user_id=?").bind(profile.id).first();
     const followed=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
-    return json({ok:true,profile:{...profile,followed:!!followed,total_likes:likes?.total||0},posts:posts.results||[],likedPosts,savedPosts,repostedPosts},200,corsHeaders);
+    return json({ok:true,profile:{...profile,followed:!!followed,requested:!!followRequest,total_likes:likes?.total||0},posts:posts.results||[],likedPosts,savedPosts,repostedPosts},200,corsHeaders);
    }
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts[3]==="follow"&&request.method==="POST"){
     const viewer=await authenticatedUser(request,env);if(!viewer)return json({ok:false,error:"Sign in to follow creators"},401,corsHeaders);
@@ -387,6 +388,8 @@ export default {
     if(prior)await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).run();
     else if(targetUser.account_visibility==="only_me")return json({ok:false,error:"This account is set to Only me"},403,corsHeaders);
     else if(targetUser.account_visibility==="private"){
+      const pending=await env.DB.prepare("SELECT id FROM follow_requests WHERE requester_id=? AND target_id=?").bind(viewer.id,target).first();
+      if(pending){await env.DB.prepare("DELETE FROM follow_requests WHERE id=?").bind(pending.id).run();const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(target).first();return json({ok:true,following:false,requested:false,followerCount:count.count},200,corsHeaders);}
       await env.DB.prepare("INSERT OR IGNORE INTO follow_requests(id,requester_id,target_id) VALUES(?,?,?)").bind(crypto.randomUUID(),viewer.id,target).run();
       await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),target,viewer.id,"follow_request",null,"requested to follow you").run();
       const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(target).first();return json({ok:true,following:false,requested:true,followerCount:count.count},200,corsHeaders);
@@ -405,7 +408,12 @@ export default {
     let body={};try{body=await request.json()}catch{}
     const req=await env.DB.prepare("SELECT id,requester_id FROM follow_requests WHERE id=? AND target_id=?").bind(followRequestRoute[1],user.id).first();
     if(!req)return json({ok:false,error:"Follow request not found"},404,corsHeaders);
-    if(body.action==="approve")await env.DB.prepare("INSERT OR IGNORE INTO follows(follower_id,followed_id) VALUES(?,?)").bind(req.requester_id,user.id).run();
+    if(body.action==="approve"){
+     const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,req.requester_id,req.requester_id,user.id).first();
+     if(blocked){await env.DB.prepare("DELETE FROM follow_requests WHERE id=?").bind(req.id).run();return json({ok:false,error:"This request can no longer be approved because one account has blocked the other."},403,corsHeaders);}
+     await env.DB.prepare("INSERT OR IGNORE INTO follows(follower_id,followed_id) VALUES(?,?)").bind(req.requester_id,user.id).run();
+     await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),req.requester_id,user.id,"follow_approved",null,"approved your follow request").run();
+    }
     else if(body.action!=="reject")return json({ok:false,error:"Choose approve or reject"},400,corsHeaders);
     await env.DB.prepare("DELETE FROM follow_requests WHERE id=? AND target_id=?").bind(req.id,user.id).run();
     return json({ok:true,approved:body.action==="approve"},200,corsHeaders);
