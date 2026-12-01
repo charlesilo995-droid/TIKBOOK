@@ -472,9 +472,18 @@ async function renderDiscover(){
 
 async function renderReels(){
  setPage("TIKBOOK Reels","Swipe vertically to discover videos from TIKBOOK creators.");
+ const welcome=document.querySelector(".welcome-row");
+ let toolbar=document.getElementById("reels-toolbar");
+ if(!toolbar){toolbar=el("div","reels-toolbar");toolbar.id="reels-toolbar";welcome?.append(toolbar)}
+ toolbar.replaceChildren();
+ const refresh=el("button","reels-refresh-button","↻ Refresh Reels");refresh.type="button";
+ refresh.addEventListener("click",()=>{refresh.disabled=true;refresh.textContent="Refreshing…";renderReels()});
+ toolbar.append(refresh);
  feed.replaceChildren(el("p","muted","Loading videos…"));
  try{
-  const d=await api("/api/reels"),reels=d.reels||[];feed.replaceChildren();
+  const d=await api("/api/reels?refresh="+Date.now()),reels=d.reels||[];feed.replaceChildren();
+  const creatorCount=new Set(reels.map(reel=>reel.user_id)).size;
+  feed.append(el("p","reels-feed-info",reels.length+" videos from "+creatorCount+" creators"));
   if(!reels.length){
    const empty=el("section","card reels-empty-state");empty.append(el("div","reels-empty-icon","▶"),el("h2","","Your Reels feed starts here"),el("p","","Short videos from TIKBOOK creators will appear here. Be the first to share a video."));
    const create=el("button","primary-button","Create a video post");create.type="button";create.addEventListener("click",()=>{if(!currentUser){showAuth();return}dialog.showModal()});empty.append(create);feed.append(empty);return
