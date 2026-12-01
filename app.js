@@ -125,11 +125,11 @@ async function renderConversation(username){
   const d=await api("/api/messages/"+encodeURIComponent(username));
   const shell=el("section","chat-shell card"),head=el("div","chat-head"),back=el("button","chat-back","‹ Inbox");back.addEventListener("click",renderInbox);
   const av=el("div","avatar avatar-me chat-avatar");setAvatar(av,{displayName:d.creator.display_name,avatarKey:d.creator.avatar_key});
-  const name=el("div","chat-person");name.append(el("strong","",d.creator.display_name),el("small","","@"+d.creator.username));head.append(back,av,name);
+  const name=el("div","chat-person");name.append(el("strong","",d.creator.display_name),el("small","","@"+d.creator.username));const profile=el("button","chat-profile-link","View profile");profile.addEventListener("click",()=>openCreator(d.creator.username));head.append(back,av,name,profile);
   const messages=el("div","chat-messages");
   (d.messages||[]).forEach(m=>{const mine=m.sender_id===currentUser.id,bubble=el("div",mine?"chat-bubble mine":"chat-bubble");bubble.append(el("p","",m.body),el("small","",new Date((m.created_at||"").replace(" ","T")+"Z").toLocaleString()));messages.append(bubble)});
   if(!d.messages.length)messages.append(el("div","chat-first-note","Say hello and start the conversation."));
-  const form=el("form","chat-compose"),input=el("input","chat-input");input.placeholder="Write a message…";input.maxLength=2000;const send=el("button","chat-send","➤");send.type="submit";form.append(input,send);
+  const form=el("form","chat-compose"),emoji=el("button","chat-emoji","☺"),input=el("input","chat-input");emoji.type="button";emoji.setAttribute("aria-label","Add emoji");emoji.addEventListener("click",()=>{input.value+=(input.value?" ":"")+"😊";input.focus()});input.placeholder="Write a message…";input.maxLength=2000;const send=el("button","chat-send","➤");send.type="submit";form.append(emoji,input,send);
   form.addEventListener("submit",async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;send.disabled=true;try{await api("/api/messages/"+encodeURIComponent(username),{method:"POST",body:JSON.stringify({body})});input.value="";await renderConversation(username)}catch(x){alert(x.message)}finally{send.disabled=false}});
   shell.append(head,messages,form);feed.replaceChildren(shell);messages.scrollTop=messages.scrollHeight;input.focus();
  }catch(x){feed.replaceChildren(el("div","card empty-feed",x.message));const b=el("button","primary-button","Back to inbox");b.addEventListener("click",renderInbox);feed.append(b)}
