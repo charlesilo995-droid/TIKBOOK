@@ -598,7 +598,7 @@ async function openProfileConnections(profile,kind){
     const identity=el("div","connection-identity"),name=el("strong","",user.display_name);if(user.is_verified)name.append(el("span","creator-verified-badge","✓"));identity.append(name,el("small","","@"+user.username));
     row.append(avatar,identity);
     if(currentUser&&currentUser.id!==user.id){const follow=el("button","connection-follow",user.followed?"Following":"Follow");follow.type="button";follow.classList.toggle("is-following",!!user.followed);follow.addEventListener("click",async()=>{follow.disabled=true;try{const result=await api("/api/users/"+encodeURIComponent(user.id)+"/follow",{method:"POST",body:"{}"});user.followed=!!result.following;follow.textContent=user.followed?"Following":result.requested?"Requested":"Follow";follow.classList.toggle("is-following",user.followed||!!result.requested);follow.disabled=false}catch(e){follow.disabled=false;alert(e.message)}});row.append(follow)}
-    row.addEventListener("click",e=>{if(e.target.closest("button"))return;dlg.close();if(typeof navigateView==="function"){history.pushState({view:"profile",username:user.username},"","/?profile="+encodeURIComponent(user.username));renderPublicUserProfile?.(user.username)}});list.append(row);
+    row.addEventListener("click",e=>{if(e.target.closest("button"))return;dlg.close();if(typeof openCreator==="function")openCreator(user.username)});list.append(row);
    });
   }catch(e){if(run===sequence){status.textContent=e.message||"Could not load accounts";list.replaceChildren()}}
  }
