@@ -239,6 +239,34 @@ export default {
     await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),item.user_id,user.id,"verification",null,status==="approved"?"approved your creator verification request":"reviewed your creator verification request").run();
     return json({ok:true,status},200,corsHeaders);
    }
+
+   if(path==="/api/reports"&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to report content"},401,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid report"},400,corsHeaders)}
+    const targetType=body.targetType==="user"?"user":"post",targetId=String(body.targetId||"").trim(),reason=String(body.reason||"").trim(),details=String(body.details||"").trim().slice(0,1000);
+    const allowed=["spam","harassment","hate","nudity","violence","scam","impersonation","copyright","other"];
+    if(!targetId||!allowed.includes(reason))return json({ok:false,error:"Choose a report reason."},400,corsHeaders);
+    if(targetType==="post"){const target=await env.DB.prepare("SELECT id,user_id FROM posts WHERE id=?").bind(targetId).first();if(!target)return json({ok:false,error:"Post not found"},404,corsHeaders);if(target.user_id===user.id)return json({ok:false,error:"You cannot report your own post"},400,corsHeaders)}
+    else{const target=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(targetId).first();if(!target)return json({ok:false,error:"Account not found"},404,corsHeaders);if(target.id===user.id)return json({ok:false,error:"You cannot report your own account"},400,corsHeaders)}
+    const prior=await env.DB.prepare("SELECT id FROM content_reports WHERE reporter_id=? AND target_type=? AND target_id=? AND status='open'").bind(user.id,targetType,targetId).first();
+    if(prior)return json({ok:false,error:"You have already reported this content. The team will review it."},409,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO content_reports(id,reporter_id,target_type,target_id,reason,details) VALUES(?,?,?,?,?,?)").bind(id,user.id,targetType,targetId,reason,details).run();
+    return json({ok:true,message:"Report sent to the TIKBOOK safety team."},201,corsHeaders);
+   }
+   if(path==="/api/admin/reports"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const rows=await env.DB.prepare("SELECT r.id,r.target_type,r.target_id,r.reason,r.details,r.status,r.created_at,reporter.username AS reporter_username,target_user.username AS target_username,p.body AS post_body FROM content_reports r JOIN users reporter ON reporter.id=r.reporter_id LEFT JOIN posts p ON r.target_type='post' AND p.id=r.target_id LEFT JOIN users target_user ON target_user.id=CASE WHEN r.target_type='user' THEN r.target_id ELSE p.user_id END ORDER BY CASE r.status WHEN 'open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 150").all();
+    return json({ok:true,reports:rows.results||[]},200,corsHeaders);
+   }
+   const reportReview=path.match(/^\/api\/admin\/reports\/([a-f0-9-]+)$/i);
+   if(reportReview&&request.method==="PATCH"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid review"},400,corsHeaders)}
+    const status=["reviewed","action_taken","dismissed"].includes(body.status)?body.status:null;if(!status)return json({ok:false,error:"Choose a valid moderation outcome."},400,corsHeaders);
+    const result=await env.DB.prepare("UPDATE content_reports SET status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='open'").bind(status,String(body.reviewNote||"").trim().slice(0,500),reportReview[1]).run();
+    if(!result.meta?.changes)return json({ok:false,error:"Open report not found or already reviewed."},404,corsHeaders);
+    return json({ok:true,status},200,corsHeaders);
+   }
    if(path==="/api/profile"&&request.method==="PATCH"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to edit your profile"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
