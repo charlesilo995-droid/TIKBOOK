@@ -236,6 +236,12 @@ export default {
     const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,reels:rows.results||[]},200,corsHeaders);
    }
+   if(path==="/api/suggestions"&&request.method==="GET"){
+    const viewer=await authenticatedUser(request,env);
+    if(!viewer)return json({ok:true,creators:[]},200,corsHeaders);
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,(SELECT COUNT(*) FROM follows mutual JOIN follows target ON target.follower_id=mutual.followed_id AND target.followed_id=u.id WHERE mutual.follower_id=u.id) AS mutual_followers FROM users u WHERE u.id<>? AND u.account_visibility='public' AND NOT EXISTS(SELECT 1 FROM follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) ORDER BY mutual_followers DESC,follower_count DESC,u.created_at DESC LIMIT 6").bind(viewer.id,viewer.id).all();
+    return json({ok:true,creators:rows.results||[]},200,corsHeaders);
+   }
    if(path==="/api/discover"&&request.method==="GET"){
     const q=(new URL(request.url).searchParams.get("q")||"").trim().slice(0,80),pattern="%"+q+"%",viewer=await authenticatedUser(request,env);
     const users=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.bio,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,EXISTS(SELECT 1 FROM follows f WHERE f.followed_id=u.id AND f.follower_id=?) AS followed FROM users u WHERE (?='' OR u.username LIKE ? OR u.display_name LIKE ? OR u.bio LIKE ?) ORDER BY follower_count DESC LIMIT 30").bind(viewer?.id||"",q,pattern,pattern,pattern).all();
