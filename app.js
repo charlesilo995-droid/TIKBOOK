@@ -501,7 +501,90 @@ let activeNotificationFilter="all";
 function notificationCategory(type){if(type==="like")return"likes";if(type==="comment")return"comments";if(type==="follow"||type==="follow_request"||type==="follow_approved")return"follows";if(type==="message")return"messages";if(type==="mention")return"mentions";if(type==="order"||type==="order_update")return"orders";return"all"}
 function updateNotificationBadges(count){const n=Math.max(0,Number(count)||0);document.querySelectorAll(".notification-count-badge").forEach(b=>{b.textContent=n>99?"99+":String(n);b.hidden=n===0});document.querySelectorAll("[data-notification-link]").forEach(b=>b.setAttribute("aria-label",n?("Notifications, "+n+" unread"):"Notifications"))}
 async function refreshNotificationBadges(){if(!currentUser){updateNotificationBadges(0);return}try{const d=await api("/api/notifications");updateNotificationBadges(d.unreadCount)}catch{}}
-async function renderNotifications(){if(!currentUser){showAuth();return}setPage("Notifications","Your likes, comments, new followers and follow requests.");feed.replaceChildren(el("p","muted","Loading your activity…"));try{const d=await api("/api/notifications"),items=d.notifications||[];updateNotificationBadges(d.unreadCount);feed.replaceChildren();const wrap=el("div","notification-center"),toolbar=el("div","notification-toolbar"),filters=el("div","notification-filters"),list=el("div","notification-list"),empty=el("div","card empty-feed","You are all caught up. Likes, comments and follows will appear here.");const options=[["all","All"],["likes","Likes"],["comments","Comments"],["follows","Follows"],["messages","Messages"],["mentions","Mentions"],["orders","Orders"]];function draw(){filters.replaceChildren();options.forEach(([key,label])=>{const b=el("button","notification-filter"+(activeNotificationFilter===key?" active":""),label);b.type="button";b.addEventListener("click",()=>{activeNotificationFilter=key;draw()});filters.append(b)});const shown=items.filter(n=>activeNotificationFilter==="all"||notificationCategory(n.type)===activeNotificationFilter);list.replaceChildren();shown.forEach(n=>{const row=el("button","card notification-item"+(n.read_at?"":" notification-unread"));row.type="button";const icon=n.type==="like"?"♥":n.type==="comment"?"▤":n.type==="follow"?"＋":n.type==="follow_request"||n.type==="follow_approved"?"♧":n.type==="message"?"✉":n.type==="mention"?"@":n.type==="order"||n.type==="order_update"?"🛍":"↗";row.append(el("span","notification-icon notification-icon-"+n.type,icon));const copy=el("span","notification-copy");copy.append(el("strong","",n.actor_display_name+" "+n.message),el("small","",new Date(String(n.created_at).replace(" ","T")+"Z").toLocaleString()));row.append(copy);if(!n.read_at)row.append(el("span","notification-unread-dot",""));row.addEventListener("click",async()=>{try{await api("/api/notifications/read",{method:"POST",body:JSON.stringify({id:n.id})});const wasUnread=!n.read_at;n.read_at=n.read_at||new Date().toISOString();if(wasUnread){d.unreadCount=Math.max(0,(Number(d.unreadCount)||0)-1);updateNotificationBadges(d.unreadCount)}if(n.type==="follow_request"){await renderFollowRequests();return}if(n.type==="message"){await renderView("inbox");return}if(n.type==="order"||n.type==="order_update"){await renderOrders(n.type==="order"?"seller":"buyer");return}if(n.post_id){const p=await api("/api/posts/"+encodeURIComponent(n.post_id));feed.replaceChildren(postCard(p.post));setPage(n.type==="mention"?"You were mentioned":"Post activity","Open the post connected to this notification.");return}draw()}catch(x){alert(x.message)}});list.append(row)});empty.hidden=shown.length>0;empty.textContent=activeNotificationFilter==="all"?"You are all caught up. New activity will appear here.":"No "+activeNotificationFilter+" notifications yet.";list.hidden=shown.length===0;toolbar.replaceChildren(filters);if(items.length){const mark=el("button","settings-action notification-mark-read","Mark all as read");mark.disabled=Number(d.unreadCount)===0;mark.addEventListener("click",async()=>{try{await api("/api/notifications/read",{method:"POST",body:JSON.stringify({all:true})});items.forEach(n=>{n.read_at=n.read_at||new Date().toISOString()});d.unreadCount=0;updateNotificationBadges(0);draw()}catch(x){alert(x.message)}});toolbar.append(mark)}}draw();wrap.append(toolbar,list,empty);feed.append(wrap)}catch(x){feed.replaceChildren(el("div","card empty-feed",x.message));const retry=el("button","primary-button","Try again");retry.addEventListener("click",renderNotifications);feed.append(retry)}}
+async function renderNotifications(){
+ if(!currentUser){showAuth();return}
+ setPage("Notifications","Your activity, creator interactions and account updates.");
+ feed.replaceChildren(el("p","muted","Loading your activity…"));
+ try{
+  const d=await api("/api/notifications"),items=d.notifications||[];
+  updateNotificationBadges(d.unreadCount);
+  feed.replaceChildren();
+  const wrap=el("div","notification-center"),hero=el("section","notification-hero"),eyebrow=el("p","notification-eyebrow","YOUR ACTIVITY"),heading=el("h2","","Stay in the loop"),sub=el("p","","See what's happening with your posts, followers and shop.");
+  const summary=el("div","notification-summary"),total=el("div","notification-summary-card"),unread=el("div","notification-summary-card");
+  total.append(el("small","","RECENT ACTIVITY"),el("strong","",Number(items.length).toLocaleString()),el("span","","Notifications available"));
+  unread.append(el("small","","UNREAD"),el("strong","",Number(d.unreadCount||0).toLocaleString()),el("span","","Need your attention"));
+  summary.append(total,unread);hero.append(eyebrow,heading,sub,summary);
+  const toolbar=el("div","notification-toolbar"),filters=el("div","notification-filters"),tools=el("div","notification-tools"),list=el("div","notification-list"),empty=el("div","notification-empty");
+  const options=[["all","All"],["likes","Likes"],["comments","Comments"],["follows","Follows"],["messages","Messages"],["mentions","Mentions"],["orders","Orders"]];
+  let unreadOnly=false;
+  const mark=el("button","notification-mark-read","✓ Mark all as read");mark.type="button";
+  mark.disabled=Number(d.unreadCount||0)===0;
+  mark.addEventListener("click",async()=>{
+   mark.disabled=true;mark.textContent="Updating…";
+   try{await api("/api/notifications/read",{method:"POST",body:JSON.stringify({all:true})});items.forEach(n=>{n.read_at=n.read_at||new Date().toISOString()});d.unreadCount=0;updateNotificationBadges(0);unread.querySelector("strong").textContent="0";draw()}
+   catch(err){alert(err.message);mark.disabled=false;mark.textContent="✓ Mark all as read"}
+  });
+  const only=el("button","notification-unread-toggle","● Unread only");only.type="button";
+  only.setAttribute("aria-pressed","false");
+  only.addEventListener("click",()=>{unreadOnly=!unreadOnly;only.classList.toggle("active",unreadOnly);only.setAttribute("aria-pressed",String(unreadOnly));draw()});
+  tools.append(only,mark);
+  function relativeTime(value){
+   const raw=String(value||"").replace(" ","T"),date=new Date(raw.endsWith("Z")||/[+-]\d\d:\d\d$/.test(raw)?raw:raw+"Z");
+   if(Number.isNaN(date.getTime()))return String(value||"");
+   const seconds=Math.max(0,Math.floor((Date.now()-date.getTime())/1000));
+   if(seconds<60)return "Just now";
+   if(seconds<3600)return Math.floor(seconds/60)+"m ago";
+   if(seconds<86400)return Math.floor(seconds/3600)+"h ago";
+   if(seconds<604800)return Math.floor(seconds/86400)+"d ago";
+   return date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:date.getFullYear()!==new Date().getFullYear()?"numeric":undefined});
+  }
+  function draw(){
+   filters.replaceChildren();
+   options.forEach(([key,label])=>{
+    const count=key==="all"?items.length:items.filter(n=>notificationCategory(n.type)===key).length;
+    const b=el("button","notification-filter"+(activeNotificationFilter===key?" active":""),label);
+    b.type="button";b.setAttribute("aria-pressed",String(activeNotificationFilter===key));
+    if(count)b.append(el("span","notification-filter-count",String(count)));
+    b.addEventListener("click",()=>{activeNotificationFilter=key;draw()});filters.append(b)
+   });
+   const shown=items.filter(n=>(activeNotificationFilter==="all"||notificationCategory(n.type)===activeNotificationFilter)&&(!unreadOnly||!n.read_at));
+   list.replaceChildren();
+   shown.forEach(n=>{
+    const row=el("button","notification-item"+(n.read_at?"":" notification-unread"));
+    row.type="button";row.setAttribute("aria-label",(n.read_at?"":"Unread notification: ")+(n.actor_display_name||"TIKBOOK")+" "+(n.message||""));
+    const icon=n.type==="like"?"♥":n.type==="comment"?"▤":n.type==="follow"?"＋":n.type==="follow_request"||n.type==="follow_approved"?"♧":n.type==="message"?"✉":n.type==="mention"?"@":n.type==="order"||n.type==="order_update"?"▣":"↗";
+    const iconWrap=el("span","notification-icon notification-icon-"+n.type,icon);
+    const copy=el("span","notification-copy"),actor=el("strong","","");
+    actor.append(el("span","notification-actor",n.actor_display_name||"TIKBOOK"),document.createTextNode(" "+(n.message||"sent you an update")));
+    const meta=el("span","notification-meta");meta.append(el("small","",relativeTime(n.created_at)));
+    if(!n.read_at)meta.append(el("span","notification-new-label","NEW"));
+    copy.append(actor,meta);row.append(iconWrap,copy);
+    if(!n.read_at)row.append(el("span","notification-unread-dot",""));
+    row.addEventListener("click",async()=>{
+     row.disabled=true;
+     try{
+      await api("/api/notifications/read",{method:"POST",body:JSON.stringify({id:n.id})});
+      const wasUnread=!n.read_at;n.read_at=n.read_at||new Date().toISOString();
+      if(wasUnread){d.unreadCount=Math.max(0,(Number(d.unreadCount)||0)-1);updateNotificationBadges(d.unreadCount);unread.querySelector("strong").textContent=String(d.unreadCount)}
+      if(n.type==="follow_request"){await renderFollowRequests();return}
+      if(n.type==="message"){await renderView("inbox");return}
+      if(n.type==="order"||n.type==="order_update"){await renderOrders(n.type==="order"?"seller":"buyer");return}
+      if(n.post_id){const p=await api("/api/posts/"+encodeURIComponent(n.post_id));feed.replaceChildren(postCard(p.post));setPage(n.type==="mention"?"You were mentioned":"Post activity","Open the post connected to this notification.");return}
+      draw()
+     }catch(err){alert(err.message);row.disabled=false}
+    });
+    list.append(row)
+   });
+   empty.replaceChildren(el("span","notification-empty-icon",unreadOnly?"✓":"◉"),el("strong","",unreadOnly?"You're all caught up":"Nothing to show here"),el("small","",unreadOnly?"There are no unread notifications in this view.":"New likes, comments, follows and updates will appear here."));
+   empty.hidden=shown.length>0;list.hidden=shown.length===0;
+   mark.disabled=Number(d.unreadCount||0)===0;mark.textContent=Number(d.unreadCount||0)===0?"✓ All caught up":"✓ Mark all as read";
+  }
+  toolbar.append(filters,tools);wrap.append(hero,toolbar,list,empty);feed.append(wrap);draw()
+ }catch(err){
+  feed.replaceChildren(el("div","card empty-feed",err.message));
+  const retry=el("button","primary-button","Try again");retry.addEventListener("click",renderNotifications);feed.append(retry)
+ }
+}
 function openAlertSettings(){const d=el("dialog","post-dialog alert-settings-dialog"),head=el("div","dialog-head");head.append(el("h2","","Sound and vibration"));const close=el("button","close-dialog","×");close.onclick=()=>d.close();head.append(close);const form=el("div","alert-settings-content");const makeToggle=(key,label,detail,defaultOn)=>{const row=el("label","alert-toggle-row"),input=el("input","");input.type="checkbox";input.checked=localStorage.getItem(key)==null?defaultOn:localStorage.getItem(key)==="true";input.addEventListener("change",()=>localStorage.setItem(key,String(input.checked)));const copy=el("span","");copy.append(el("strong","",label),el("small","",detail));row.append(input,copy);form.append(row);return input};makeToggle("tikbook_sound_enabled","Notification sound","Play a short chime for new activity while TIKBOOK is open.",true);makeToggle("tikbook_vibration_enabled","Vibration","Vibrate on supported Android phones.",true);const test=el("button","primary-button","Test sound and vibration");test.onclick=()=>{playTikbookAlert();vibrateTikbook()};form.append(test);const permission=el("button","settings-action","Enable browser notifications");permission.onclick=async()=>{if(!("Notification" in window)){alert("This browser does not support notifications.");return}const p=await Notification.requestPermission();alert(p==="granted"?"Browser notifications enabled while permission and browser support allow them.":"Notification permission was not granted.")};form.append(permission,el("p","muted","Browser alerts require permission. Sound and vibration work only while the website is active; background push alerts need a separate push-notification service."));d.append(head,form);document.body.append(d);d.showModal();d.addEventListener("close",()=>d.remove(),{once:true})}
 function playTikbookAlert(){if(localStorage.getItem("tikbook_sound_enabled")==="false")return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=new AC(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1174,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.24);o.onended=()=>c.close()}catch{}}
 function vibrateTikbook(){if(localStorage.getItem("tikbook_vibration_enabled")==="false")return;try{navigator.vibrate?.([45,35,45])}catch{}}
