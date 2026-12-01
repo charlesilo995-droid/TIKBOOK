@@ -104,7 +104,8 @@ export default {
     const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO sounds(id,user_id,title,artist,audio_url) VALUES(?,?,?,?,?)").bind(id,user.id,title,artist,audioUrl).run();
     return json({ok:true,sound:{id,title,artist,audio_url:audioUrl,username:user.username}},201,corsHeaders);
    }
-\n   if (path === "/api/posts" && request.method === "GET") {
+
+   if (path === "/api/posts" && request.method === "GET") {
     const viewer=await authenticatedUser(request,env);
     const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) THEN 1 ELSE 0 END AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||null,viewer?.id||null).all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
