@@ -564,3 +564,26 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .report-form .verification-message{margin:0;min-height:18px}
 
 .settings-password-card{display:grid;gap:10px;padding:16px}.settings-password-card>strong{font-size:14px}.settings-password-card>small{color:var(--muted);font-size:11px;line-height:1.5}.settings-password-form{display:grid;gap:10px}.settings-password-form label{display:grid;gap:6px;color:#d8d3dd;font-size:11px;font-weight:600}.settings-password-form input{width:100%;border:1px solid #393540;border-radius:8px;background:#24222a;color:white;padding:12px;outline:none;font-size:13px}.settings-password-form input:focus{border-color:#b65c83}.settings-password-form button:disabled{opacity:.6;cursor:wait}
+
+/* TIKBOOK creator monetization centre */
+.monetization-wrap{display:grid;gap:15px;max-width:850px;margin:0 auto}
+.monetization-hero{padding:22px;border:1px solid #e8e2f1;border-radius:20px;background:linear-gradient(135deg,#201a32,#49336d 62%,#7d4b91);color:#fff;box-shadow:0 12px 32px #2c1d451a}
+.monetization-kicker{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d8c3ff}
+.monetization-hero h2{margin:10px 0 8px;font-size:24px;letter-spacing:-.6px}
+.monetization-hero>p{max-width:600px;margin:0;color:#e3dced;font-size:12px;line-height:1.65}
+.monetization-status{display:grid;grid-template-columns:10px 1fr;align-items:center;gap:3px 9px;margin-top:17px;padding:12px;border:1px solid #ffffff2b;border-radius:12px;background:#ffffff12}
+.monetization-status-dot{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#f2c56d;box-shadow:0 0 0 4px #f2c56d20}
+.monetization-status strong{font-size:12px}.monetization-status small{color:#ded5e9;font-size:10px}
+.monetization-earnings,.monetization-payout,.monetization-eligibility{padding:18px;border:1px solid var(--line,#e9e7f1);border-radius:17px;background:var(--card,#fff)}
+.monetization-earnings-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.monetization-earnings-top div,.monetization-payout>div{font-size:12px;font-weight:800;color:var(--muted)}
+.monetization-earnings-top strong{font-size:21px;letter-spacing:-.5px}
+.monetization-earnings>p,.monetization-eligibility>p{font-size:11px;line-height:1.7;margin:10px 0 0}
+.monetization-payout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px}
+.monetization-payout strong{font-size:14px}.monetization-payout small{grid-column:1/-1;color:var(--muted);font-size:10px}
+.monetization-eligibility h3{margin:0 0 7px;font-size:15px}
+.monetization-checklist{display:grid;gap:9px;margin-top:14px}
+.monetization-check{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:2px 8px;font-size:12px;font-weight:800}
+.monetization-check>span{grid-row:1/3;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e9f6ef;color:#23824b;font-weight:900}
+.monetization-check small{font-size:10px;color:var(--muted);font-weight:500}
+@media(max-width:600px){.monetization-hero{padding:18px}.monetization-hero h2{font-size:20px}.monetization-earnings,.monetization-payout,.monetization-eligibility{padding:14px}.monetization-earnings-top strong{font-size:18px}}
