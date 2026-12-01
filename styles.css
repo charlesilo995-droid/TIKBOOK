@@ -303,3 +303,5 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 .post-publish-options span{display:grid;gap:3px}.post-publish-options strong{font-size:11px}.post-publish-options small{font-size:10px;color:#888398}
 .creator-dialog-foot{gap:12px}.creator-dialog-foot>span{font-size:10px;color:#898398}
 @media(max-width:600px){.creator-post-dialog{width:calc(100% - 12px);padding:14px;border-radius:18px}.post-media-preview{max-height:280px}.composer-preview-media{max-height:270px}.creator-dialog-foot{align-items:center}.creator-dialog-foot>span{max-width:46%}}
+
+.view-total{font-size:11px;color:#817c90;font-weight:700}.post-stats-modern .view-total{margin-left:auto}.reel-caption .view-total{display:block;color:#fff;opacity:.88;margin-top:4px}
