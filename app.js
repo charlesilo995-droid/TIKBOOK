@@ -499,7 +499,7 @@ async function renderReels(){
    const stage=el("div","reel-media-stage"),details=el("div","reel-details");
    const creator=card.querySelector(".post-head"),caption=card.querySelector(".post-copy,.post-text"),stats=card.querySelector(".post-stats"),actionsReel=card.querySelector(".post-actions"),locationLabel=card.querySelector(".post-location-label");
    if(video){card.insertBefore(stage,video);stage.append(video)}
-   if(actionsReel)stage.append(actionsReel);
+   if(actionsReel)details.append(actionsReel);
    const polishIcon=(button,svg,label)=>{if(!button)return;button.innerHTML=svg;button.setAttribute("aria-label",label);button.title=label;button.classList.add("reel-reaction-button");button.append(el("span","reel-reaction-label",label))};
    polishIcon(actionsReel?.querySelector(".like-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10-8.8 10S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',p.liked?"Liked":"Like");
    polishIcon(actionsReel?.querySelector(".comment-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5a7.5 7.5 0 0 1 7.5-7.5h2A7.5 7.5 0 0 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',"Comment");
