@@ -1513,3 +1513,16 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .quick-drawer-settings{width:100%!important;min-height:48px!important;margin-top:24px!important;border:1px solid #e9e5ef!important;border-radius:13px!important;background:#fff!important;color:#393047!important;font-weight:800!important;text-align:left!important;padding:0 14px!important}
 @media(max-width:700px){.quick-drawer-trigger{width:36px!important;height:36px!important;font-size:18px!important}dialog.quick-navigation-dialog{width:min(360px,86vw)!important;padding:20px 15px max(20px,env(safe-area-inset-bottom))!important}dialog.quick-navigation-dialog .dialog-head{top:-20px!important;margin:-20px -15px 0!important;padding:20px 15px 15px!important}}
 @media(prefers-reduced-motion:reduce){dialog.quick-navigation-dialog{animation:none!important}}
+
+
+/* Discover instant search suggestions */
+.discover-search-wrap{position:relative!important;z-index:8!important}
+.discover-suggestions{position:relative!important;z-index:9!important;margin:-5px 0 16px!important;padding:12px!important;border:1px solid #ebe7f1!important;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:0 14px 32px #28203b12!important}
+.discover-suggestions[hidden]{display:none!important}
+.discover-suggestions-label{margin:0 0 8px!important;color:#91899e!important;font-size:10px!important;font-weight:900!important;letter-spacing:.14em!important;text-transform:uppercase!important}
+.discover-suggestion{display:flex!important;align-items:center!important;gap:9px!important;width:100%!important;min-height:43px!important;padding:8px 7px!important;border:0!important;border-bottom:1px solid #f0edf4!important;background:#fff!important;color:#30283c!important;text-align:left!important}
+.discover-suggestion:last-child{border-bottom:0!important}
+.discover-suggestion:active{background:#f8f2fc!important}
+.discover-suggestion>span{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;border-radius:9px!important;background:#f5eafa!important;color:#a34ab3!important;font-weight:900!important}
+.discover-suggestion strong{flex:1!important;font-size:13px!important}
+.discover-suggestion small{color:#8e8799!important;font-size:10px!important}
