@@ -191,7 +191,8 @@ export default {
    if(path==="/api/discover"&&request.method==="GET"){
     const q=(new URL(request.url).searchParams.get("q")||"").trim().slice(0,80),pattern="%"+q+"%",viewer=await authenticatedUser(request,env);
     const users=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.bio,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,EXISTS(SELECT 1 FROM follows f WHERE f.followed_id=u.id AND f.follower_id=?) AS followed FROM users u WHERE (?='' OR u.username LIKE ? OR u.display_name LIKE ? OR u.bio LIKE ?) ORDER BY follower_count DESC LIMIT 30").bind(viewer?.id||"",q,pattern,pattern,pattern).all();
-    const posts=q?await env.DB.prepare("SELECT p.id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.body LIKE ? ORDER BY p.created_at DESC LIMIT 20").bind(pattern).all():{results:[]};
+    const postSql="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ";
+    const posts=q?await env.DB.prepare(postSql+"AND (p.body LIKE ? OR EXISTS(SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id=ph.hashtag_id WHERE ph.post_id=p.id AND h.tag LIKE ?)) ORDER BY p.created_at DESC LIMIT 30").bind(viewer?.id||"",pattern,pattern).all():await env.DB.prepare(postSql+"ORDER BY (SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) DESC,p.created_at DESC LIMIT 30").bind(viewer?.id||"").all();
     return json({ok:true,creators:users.results||[],posts:posts.results||[]},200,corsHeaders);
    }
    const pathParts=path.split("/").filter(Boolean);
