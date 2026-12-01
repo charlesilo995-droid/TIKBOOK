@@ -187,7 +187,7 @@ export default {
     const viewer=await authenticatedUser(request,env),mode=new URL(request.url).searchParams.get("mode")||"for-you";
     if(mode==="following"&&!viewer)return json({ok:false,error:"Sign in to view your following feed"},401,corsHeaders);
     const base="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ";
-    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
+    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' ORDER BY (((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/reels"&&request.method==="GET"){
