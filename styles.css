@@ -562,3 +562,5 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .report-form .verification-input{width:100%;box-sizing:border-box}
 .report-form textarea{min-height:105px}
 .report-form .verification-message{margin:0;min-height:18px}
+
+.settings-password-card{display:grid;gap:10px;padding:16px}.settings-password-card>strong{font-size:14px}.settings-password-card>small{color:var(--muted);font-size:11px;line-height:1.5}.settings-password-form{display:grid;gap:10px}.settings-password-form label{display:grid;gap:6px;color:#d8d3dd;font-size:11px;font-weight:600}.settings-password-form input{width:100%;border:1px solid #393540;border-radius:8px;background:#24222a;color:white;padding:12px;outline:none;font-size:13px}.settings-password-form input:focus{border-color:#b65c83}.settings-password-form button:disabled{opacity:.6;cursor:wait}
