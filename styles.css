@@ -587,3 +587,15 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .monetization-check>span{grid-row:1/3;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e9f6ef;color:#23824b;font-weight:900}
 .monetization-check small{font-size:10px;color:var(--muted);font-weight:500}
 @media(max-width:600px){.monetization-hero{padding:18px}.monetization-hero h2{font-size:20px}.monetization-earnings,.monetization-payout,.monetization-eligibility{padding:14px}.monetization-earnings-top strong{font-size:18px}}
+
+/* Creator eligibility rules and progress */
+.eligibility-progress{display:grid;gap:7px;margin-top:17px}
+.eligibility-progress-top{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.eligibility-progress-top span{color:var(--muted);font-variant-numeric:tabular-nums}
+.eligibility-track{height:8px;border-radius:99px;background:var(--line,#e8e6ee);overflow:hidden}
+.eligibility-bar{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7852d5,#b15ed0);transition:width .2s ease}
+.creator-program-form{display:grid;gap:13px;padding:18px;border:1px solid var(--line,#e8e6ee);border-radius:18px;background:var(--card,#fff)}
+.creator-program-form .verification-field{display:grid;gap:7px;font-size:12px;font-weight:750}
+.creator-program-form .verification-input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line,#dedbe5);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit}
+.creator-program-check{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700}
+.creator-program-check input{width:18px;height:18px;accent-color:#7952d5}
