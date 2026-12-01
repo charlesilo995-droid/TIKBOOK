@@ -1060,3 +1060,9 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .tikbook-clip-move:disabled{opacity:.3}
 .tikbook-clip-remove{color:#ff9aaa}
 .tikbook-clip-hint{margin:0;color:#aaa5b3;font-size:10px;line-height:1.45}
+
+.tikbook-clip-project-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tikbook-clip-project-button{min-height:36px;padding:0 12px;border:1px solid #4a4654;border-radius:9px;background:#25222d;color:#f1edf6;font-size:11px;font-weight:850}
+.tikbook-clip-project-button.primary{border-color:#9955b7;background:linear-gradient(120deg,#783e91,#b04c91);color:#fff}
+.tikbook-clip-project-button:disabled{opacity:.5}
+@media(max-width:520px){.tikbook-clip-project-actions>*{flex:1}}
