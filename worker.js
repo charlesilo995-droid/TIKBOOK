@@ -56,6 +56,7 @@ export default {
   if(!viewColumnNames.includes("eligible"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN eligible INTEGER NOT NULL DEFAULT 0").run();
   if(!viewColumnNames.includes("review_reason"))await env.DB.prepare("ALTER TABLE post_views ADD COLUMN review_reason TEXT NOT NULL DEFAULT 'legacy_or_unverified'").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_program_config (id INTEGER PRIMARY KEY CHECK(id=1),config_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS founder_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('featured_post','announcement')),post_id TEXT,title TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','queued')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(kind,post_id))").run();
   const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
   await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
   if (["/", "/health", "/api/health"].includes(path)) {
@@ -540,6 +541,37 @@ export default {
     const match=(request.headers.get("authorization")||"").match(/^Bearer\s+([a-f0-9]{64})$/i);
     if (match) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(match[1])).run();
     return json({ok:true,message:"Logged out"},200,corsHeaders);
+   }
+   if(path==="/api/admin/founder-content"&&(request.method==="GET"||request.method==="POST"||request.method==="DELETE")){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    if(request.method==="GET"){
+     const posts=await env.DB.prepare("SELECT id,body,media_type,created_at FROM posts WHERE user_id=? AND visibility='public' ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+     const items=await env.DB.prepare("SELECT id,kind,post_id,title,body,status,created_at,updated_at FROM founder_content ORDER BY updated_at DESC LIMIT 100").all();
+     return json({ok:true,posts:posts.results||[],items:items.results||[]},200,corsHeaders);
+    }
+    if(request.method==="DELETE"){
+     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
+     if(!body.id)return json({ok:false,error:"Content item ID is required"},400,corsHeaders);
+     await env.DB.prepare("DELETE FROM founder_content WHERE id=?").bind(String(body.id)).run();
+     return json({ok:true,message:"Draft removed"},200,corsHeaders);
+    }
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid content"},400,corsHeaders)}
+    const kind=String(body.kind||"");
+    if(kind==="featured_post"){
+     const postId=String(body.postId||"");if(!postId)return json({ok:false,error:"Choose a post to feature"},400,corsHeaders);
+     const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND user_id=? AND visibility='public'").bind(postId,user.id).first();
+     if(!post)return json({ok:false,error:"Only your own public posts can be added"},404,corsHeaders);
+     const id=crypto.randomUUID();
+     await env.DB.prepare("INSERT INTO founder_content(id,kind,post_id,title,body,status) VALUES(?,'featured_post',?,'','', 'draft') ON CONFLICT(kind,post_id) DO UPDATE SET updated_at=CURRENT_TIMESTAMP,status='draft'").bind(id,postId).run();
+     return json({ok:true,message:"Featured placement saved as a private draft"},200,corsHeaders);
+    }
+    if(kind==="announcement"){
+     const title=String(body.title||"").trim().slice(0,100),message=String(body.body||"").trim().slice(0,2000);
+     if(title.length<3||message.length<5)return json({ok:false,error:"Enter an announcement title and message"},400,corsHeaders);
+     await env.DB.prepare("INSERT INTO founder_content(id,kind,title,body,status) VALUES(?,'announcement',?,?, 'draft')").bind(crypto.randomUUID(),title,message).run();
+     return json({ok:true,message:"Announcement saved privately as a draft"},200,corsHeaders);
+    }
+    return json({ok:false,error:"Unsupported content type"},400,corsHeaders);
    }
    if(path==="/api/creator/eligibility"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view creator eligibility"},401,corsHeaders);
