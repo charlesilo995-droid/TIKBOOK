@@ -239,7 +239,7 @@ export default {
    if(path==="/api/suggestions"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env);
     if(!viewer)return json({ok:true,creators:[]},200,corsHeaders);
-    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,(SELECT COUNT(*) FROM follows mutual JOIN follows target ON target.follower_id=mutual.followed_id AND target.followed_id=u.id WHERE mutual.follower_id=u.id) AS mutual_followers FROM users u WHERE u.id<>? AND u.account_visibility='public' AND NOT EXISTS(SELECT 1 FROM follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) ORDER BY mutual_followers DESC,follower_count DESC,u.created_at DESC LIMIT 6").bind(viewer.id,viewer.id).all();
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,(SELECT COUNT(*) FROM follows mf JOIN follows vf ON vf.followed_id=mf.follower_id WHERE mf.followed_id=u.id AND vf.follower_id=?) AS mutual_followers FROM users u WHERE u.id<>? AND u.account_visibility='public' AND NOT EXISTS(SELECT 1 FROM follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) ORDER BY mutual_followers DESC,follower_count DESC,u.created_at DESC LIMIT 6").bind(viewer.id,viewer.id,viewer.id).all();
     return json({ok:true,creators:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/discover"&&request.method==="GET"){
