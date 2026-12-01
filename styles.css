@@ -1956,3 +1956,14 @@ button:active,.nav-link:active,.mobile-nav button:active{transform:scale(.96)}
 .post-card-modern,.discover-creator-card,.card{animation:tikbook-rise-in .42s cubic-bezier(.2,.75,.25,1) both}
 @keyframes tikbook-rise-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* TIKBOOK Reels edge-to-edge viewport correction */
+body:has(#feed.reels-page-feed) .content-grid{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body:has(#feed.reels-page-feed) .feed-column{width:100%!important;max-width:none!important;min-width:0!important}
+body:has(#feed.reels-page-feed) .welcome-row{display:none!important}
+body:has(#feed.reels-page-feed) .main-content{padding-bottom:0!important}
+body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
+@media(max-width:700px){body:has(#feed.reels-page-feed) .main-content{padding-bottom:64px!important}body:has(#feed.reels-page-feed) #feed.reels-page-feed{height:calc(100dvh - 126px)!important}}
+/* High-contrast, heavier type for key labels while preserving dark surfaces */
+.welcome-row h1,.section-heading h2,.feed-heading h2,.profile-post-heading,.creator-profile h2,.nav-link,.post-author strong,.settings-row strong,.profile-menu-option strong{color:#171725!important;font-weight:900!important}
