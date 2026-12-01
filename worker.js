@@ -65,7 +65,7 @@ export default {
     const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,1 AS bookmarked FROM bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
-   const bookmarkRoute=path.match(/^\\/api\\/posts\\/([a-f0-9-]+)\\/bookmark$/i);
+   const bookmarkRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/bookmark$/i);
    if(bookmarkRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to save posts"},401,corsHeaders);
     const postId=bookmarkRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
@@ -73,7 +73,7 @@ export default {
     if(prior)await env.DB.prepare("DELETE FROM bookmarks WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else await env.DB.prepare("INSERT INTO bookmarks(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();
     return json({ok:true,bookmarked:!prior},200,corsHeaders);
    }
-   const repostRoute=path.match(/^\\/api\\/posts\\/([a-f0-9-]+)\\/repost$/i);
+   const repostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/repost$/i);
    if(repostRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to repost"},401,corsHeaders);
     const postId=repostRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
@@ -86,7 +86,7 @@ export default {
     const rows=await env.DB.prepare("SELECT h.tag,COUNT(ph.post_id) AS post_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id WHERE p.visibility='public' GROUP BY h.id,h.tag ORDER BY post_count DESC,h.tag ASC LIMIT 20").all();
     return json({ok:true,hashtags:rows.results||[]},200,corsHeaders);
    }
-   const hashtagRoute=path.match(/^\\/api\\/hashtags\\/([a-z0-9_]{1,40})$/i);
+   const hashtagRoute=path.match(/^\/api\/hashtags\/([a-z0-9_]{1,40})$/i);
    if(hashtagRoute&&request.method==="GET"){
     const tag=hashtagRoute[1].toLowerCase();
     const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id JOIN users u ON u.id=p.user_id WHERE h.tag=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(tag).all();
