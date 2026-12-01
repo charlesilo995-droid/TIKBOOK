@@ -280,6 +280,14 @@ export default {
     if (match) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(match[1])).run();
     return json({ok:true,message:"Logged out"},200,corsHeaders);
    }
+   if(path==="/api/creator/analytics"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view creator analytics"},401,corsHeaders);
+    const totals=await env.DB.prepare("SELECT COUNT(*) AS post_count,COALESCE(SUM((SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)),0) AS views,COALESCE(SUM((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)),0) AS likes,COALESCE(SUM((SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)),0) AS comments,COALESCE(SUM((SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)),0) AS shares FROM posts p WHERE p.user_id=? AND p.visibility='public'").bind(user.id).first();
+    const followers=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(user.id).first();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND v.created_at>=datetime('now','-7 days')").bind(user.id).first();
+    const top=await env.DB.prepare("SELECT p.id,p.body,p.media_key,p.media_type,p.created_at,(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id) AS views,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS shares FROM posts p WHERE p.user_id=? AND p.visibility='public' ORDER BY views DESC,p.created_at DESC LIMIT 5").bind(user.id).all();
+    return json({ok:true,totals:totals||{},followers:followers?.count||0,views_last_7_days:recent?.count||0,top_posts:top.results||[]},200,corsHeaders);
+   }
    if(path==="/api/uploads/imagekit-auth"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
     if(!env.IMAGEKIT_PRIVATE_KEY||!env.IMAGEKIT_PUBLIC_KEY||!env.IMAGEKIT_URL_ENDPOINT)return json({ok:false,error:"Image uploads are not configured yet. Add the three ImageKit settings in Cloudflare."},503,corsHeaders);
