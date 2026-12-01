@@ -291,7 +291,7 @@ async function openCreator(username){
   const identity=el("section","public-creator-identity"),avatar=el("div","avatar avatar-me public-creator-avatar");
   setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
   const name=el("h2","public-creator-name",p.display_name||p.username);
-  if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
+  if(p.is_verified){const badge=el("span","creator-verified-badge","✓");badge.title="Verified creator";badge.setAttribute("aria-label","Verified creator");name.append(badge)}
   const handle=el("p","public-creator-handle","@"+p.username);
   const stats=el("div","public-creator-stats");
   [["posts",p.post_count||0,"Posts"],["followers",p.followers||0,"Followers"],["following",p.following||0,"Following"]].forEach(([kind,value,label])=>{const s=el("button","public-creator-stat public-creator-stat-button");s.type="button";s.append(el("strong","",Number(value).toLocaleString()),el("small","",label));if(kind==="posts"){s.disabled=true;s.title="Published posts"}else s.addEventListener("click",()=>openProfileConnections(p,kind));stats.append(s)});
@@ -556,17 +556,48 @@ async function renderModeration(){
 }
 async function renderVerification(){
  if(!currentUser){showAuth();return}
- setPage("Creator verification","Request an authentic TIKBOOK verified badge.");
+ setPage("Creator verification","Build trust with an authentic TIKBOOK creator badge.");
  feed.replaceChildren(el("p","muted","Loading verification status…"));
  try{
   const d=await api("/api/verification/me"),wrap=el("div","verification-wrap");
-  if(d.isVerified){wrap.append(el("section","card verification-status","✓ Your creator account is verified. The badge is shown on your profile."));feed.replaceChildren(wrap);return}
-  if(d.request?.status==="pending"){const card=el("section","card verification-status");card.append(el("strong","","Request under review"),el("p","muted","Your request was submitted. TIKBOOK will review the public information and update you here."),el("small","", "Submitted: "+new Date(d.request.created_at.replace(" ","T")+"Z").toLocaleString()));wrap.append(card);feed.replaceChildren(wrap);return}
-  if(d.request?.status==="rejected"){const card=el("section","card verification-status");card.append(el("strong","","Previous request not approved"),el("p","muted",d.request.review_note||"You may submit a new request with clearer public proof."));wrap.append(card)}
-  const form=el("form","card verification-form"),title=el("h2","","Apply for creator verification"),intro=el("p","muted","Verification is reviewed manually. A public profile link helps us confirm that you are the creator or public figure represented by this account.");form.append(title,intro);
+  const hero=el("section","verification-hero");
+  const emblem=el("div","verification-hero-icon","✓");
+  const heroCopy=el("div","verification-hero-copy");
+  heroCopy.append(el("span","verification-eyebrow","TIKBOOK CREATOR TRUST"),el("h2","","Creator verification"),el("p","","A blue badge helps viewers recognise the authentic account of a creator, artist, public figure or business."));
+  hero.append(emblem,heroCopy);wrap.append(hero);
+  if(d.isVerified){
+   const card=el("section","card verification-status verification-approved");
+   card.append(el("span","verification-status-icon","✓"),el("div","", "Your account is verified"),el("p","muted","Your blue verification badge is active and appears beside your name across TIKBOOK."));
+   wrap.append(card);feed.replaceChildren(wrap);return;
+  }
+  if(d.request?.status==="pending"){
+   const card=el("section","card verification-status verification-pending");
+   card.append(el("span","verification-status-icon","◷"),el("strong","","Application under review"),el("p","muted","Your request is in the review queue. You cannot submit another request while this one is pending."),el("small","","Submitted: "+new Date(String(d.request.created_at).replace(" ","T")+"Z").toLocaleString()));
+   if(d.request.proof_url){const link=el("a","verification-proof-link","View submitted public proof ↗");link.href=d.request.proof_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link)}
+   wrap.append(card);feed.replaceChildren(wrap);return;
+  }
+  if(d.request?.status==="rejected"){
+   const card=el("section","card verification-status verification-rejected");
+   card.append(el("strong","","Previous request was not approved"),el("p","muted",d.request.review_note||"You may apply again with clearer public proof and more information."));
+   wrap.append(card);
+  }
+  const guidance=el("section","verification-guidance");
+  guidance.append(el("h3","","What helps your application"),el("ul","",""));
+  const list=guidance.querySelector("ul");
+  ["Use the public name people know you by","Share an official website or established public profile","Explain how your identity can be independently confirmed","Make sure the link is public and begins with https://"].forEach(x=>list.append(el("li","",x)));
+  wrap.append(guidance);
+  const form=el("form","card verification-form"),title=el("h2","","Apply for your blue badge"),intro=el("p","muted","Applications are reviewed manually by the TIKBOOK team. There is no payment required to submit this request.");
+  form.append(title,intro);
   const field=(label,type,placeholder,max)=>{const l=el("label","verification-field",label),input=el(type==="textarea"?"textarea":"input","verification-input");input.placeholder=placeholder;if(max)input.maxLength=max;if(type!=="textarea")input.type=type;l.append(input);form.append(l);return input};
-  const creator=field("Public / professional name","text","Name your audience knows",100),category=field("Creator category","text","Musician, actor, athlete, business, public figure…",50),proof=field("Public proof link (HTTPS)","url","Link to your official website or established public profile",500),statement=field("Why should this account be verified?","textarea","Describe your public presence and how people can independently confirm this is your account.",1000);
-  statement.rows=5;const note=el("p","muted verification-note","Do not submit passwords, private documents, bank details or sensitive personal information. This form accepts public links only."),status=el("p","verification-message"),submit=el("button","primary-button","Submit verification request");submit.type="submit";form.append(note,status,submit);form.addEventListener("submit",async e=>{e.preventDefault();submit.disabled=true;status.textContent="Submitting…";try{const result=await api("/api/verification/me",{method:"POST",body:JSON.stringify({creatorName:creator.value,category:category.value,proofUrl:proof.value,statement:statement.value})});status.textContent=result.message||"Request submitted.";await renderVerification()}catch(err){status.textContent=err.message;submit.disabled=false}});wrap.append(form);feed.replaceChildren(wrap);
+  const creator=field("Public / professional name","text","Name your audience knows",100),category=field("Creator category","text","Musician, actor, athlete, business, public figure…",50),proof=field("Official public proof link","url","https://your-official-profile.com",500),statement=field("Tell us why this account is authentic","textarea","Describe your public presence and how people can independently confirm this is your account.",1000);
+  creator.required=category.required=proof.required=statement.required=true;proof.autocomplete="url";statement.rows=5;statement.minLength=30;
+  const preview=el("a","verification-proof-link","");preview.hidden=true;preview.target="_blank";preview.rel="noopener noreferrer";
+  proof.addEventListener("input",()=>{try{const u=new URL(proof.value);const valid=u.protocol==="https:";preview.hidden=!valid;if(valid){preview.href=u.href;preview.textContent="Preview public proof ↗"}}catch{preview.hidden=true}});
+  form.append(preview);
+  const note=el("p","muted verification-note","Submit public links only. Never include passwords, private identity documents, bank details or other sensitive information."),status=el("p","verification-message"),submit=el("button","primary-button","Submit verification request");
+  submit.type="submit";form.append(note,status,submit);
+  form.addEventListener("submit",async e=>{e.preventDefault();submit.disabled=true;status.textContent="Submitting your request…";try{const result=await api("/api/verification/me",{method:"POST",body:JSON.stringify({creatorName:creator.value,category:category.value,proofUrl:proof.value,statement:statement.value})});status.textContent=result.message||"Request submitted.";await renderVerification()}catch(err){status.textContent=err.message;submit.disabled=false}});
+  wrap.append(form);feed.replaceChildren(wrap);
  }catch(e){feed.replaceChildren(el("div","card empty-feed",e.message))}
 }
 async function renderVerificationAdmin(){
