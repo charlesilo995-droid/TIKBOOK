@@ -8,7 +8,7 @@
   <title>TIKBOOK — Create. Connect. Be seen.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -17,11 +17,11 @@
       <a class="brand" href="#" aria-label="TIKBOOK home"><span class="brand-mark"><span class="brand-glyph">t</span><i class="brand-spark"></i></span><span class="brand-word">TIKBOOK</span></a>
       <div class="side-label">MENU</div>
       <nav class="nav-links" aria-label="Main navigation">
-        <button class="nav-link active" data-view="home"><span>⌂</span> Home</button>
-        <button class="nav-link" data-view="discover"><span>⌕</span> Discover</button>
-        <button class="nav-link" id="main-create-nav"><span>＋</span> Create</button>
-        <button class="nav-link" data-view="inbox"><span>✉</span> Inbox</button>
-        <button class="nav-link" data-view="profile"><span>◎</span> Profile</button>
+        <button class="nav-link active" data-view="home"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span> Home</button>
+        <button class="nav-link " data-view="discover"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></span> Discover</button>
+        <button class="nav-link " id="main-create-nav"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> Create</button>
+        <button class="nav-link " data-view="inbox"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 13 4.5 0 1.5 2h4l1.5-2H20"/></svg></span> Inbox</button>
+        <button class="nav-link " data-view="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-4 3.3-6 7.5-6s6.7 2 7.5 6"/></svg></span> Profile</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="creator-card"><div class="creator-icon">✦</div><strong>Your voice matters.</strong><p>Share what you create with the world.</p><button id="side-create" class="small-primary">Create a post</button></div>
@@ -56,7 +56,7 @@
       </div>
     </main>
   </div>
-  <nav class="mobile-nav" aria-label="Main navigation"><button class="active" data-view="home">⌂<small>Home</small></button><button data-view="discover">⌕<small>Discover</small></button><button id="mobile-create" class="create-nav-button">＋<small>Create</small></button><button data-view="inbox">✉<small>Inbox</small></button><button data-view="profile">◎<small>Profile</small></button></nav>
+  <nav class="mobile-nav" aria-label="Main navigation"><button class="active" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Home</small></button><button class="" data-view="discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M10.8 7.5v6.6M7.5 10.8h6.6"/></svg><small>Discover</small></button><button class="create-nav-button" id="mobile-create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>Create</small></button><button class="" data-view="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 13 4.5 0 1.5 2h4l1.5-2H20"/></svg><small>Inbox</small></button><button class="" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-4 3.3-6 7.5-6s6.7 2 7.5 6"/></svg><small>Profile</small></button></nav>
 
   <dialog id="auth-dialog" class="post-dialog auth-dialog">
     <div class="dialog-head"><h2 id="auth-title">Welcome to TIKBOOK</h2><button class="close-dialog" id="auth-close" aria-label="Close">×</button></div>
