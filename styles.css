@@ -340,3 +340,7 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 .video-editor-text-preview{position:absolute;z-index:2;left:5%;right:5%;bottom:16%;text-align:center;color:#fff;font-weight:900;font-size:clamp(16px,4vw,27px);line-height:1.3;text-shadow:0 2px 7px #000,0 0 3px #000;pointer-events:none;overflow-wrap:anywhere}
 .post-media-preview{position:relative}
 @media(max-width:420px){.video-editor-heading{align-items:flex-start;flex-direction:column}.video-editor-grid{gap:8px}.video-editor-panel{padding:10px}}
+
+
+/* Always-available navigation and editor exit controls */
+.global-back-button{flex:0 0 auto;border:1px solid var(--line,#e8e4ef);border-radius:11px;padding:9px 12px;background:var(--surface,#fff);color:var(--text,#292638);font:700 12px "DM Sans",sans-serif;cursor:pointer;white-space:nowrap}.global-back-button:active,.video-editor-cancel:active{transform:scale(.97)}.video-editor-cancel{width:100%;min-height:42px;border:1px solid var(--line,#e8e4ef);border-radius:11px;background:transparent;color:var(--text,#393447);font-weight:800;cursor:pointer}.video-editor-panel{scroll-margin-top:20px}.video-editor-panel .video-editor-status{min-height:16px}@media(max-width:600px){.topbar{gap:7px}.global-back-button{padding:8px 9px;font-size:11px}.topbar .search-box{min-width:0;flex:1}}
