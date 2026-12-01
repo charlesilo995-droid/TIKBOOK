@@ -1410,3 +1410,69 @@ h1,h2,h3{letter-spacing:-.045em}
  .reel-doubletap-heart{top:43%}
 }
 @media(prefers-reduced-motion:reduce){.reel-doubletap-heart.show{animation:none;opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+
+/* Menu and settings: right-side slide-in drawer */
+dialog.profile-options-dialog{
+ position:fixed!important;inset:0 0 0 auto!important;
+ margin:0!important;margin-left:auto!important;
+ width:min(440px,88vw)!important;max-width:88vw!important;
+ height:100dvh!important;max-height:100dvh!important;
+ min-height:100dvh!important;
+ border:0!important;border-left:1px solid #e9e6f0!important;
+ border-radius:22px 0 0 22px!important;
+ padding:24px 22px max(24px,env(safe-area-inset-bottom))!important;
+ background:#fff!important;color:#242235!important;
+ box-shadow:-18px 0 55px #09071335!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+ transform:translateX(0)!important;
+ animation:tikbook-drawer-in .28s cubic-bezier(.2,.8,.2,1) both!important;
+}
+dialog.profile-options-dialog::backdrop{
+ background:#0b0915a8!important;
+ backdrop-filter:blur(5px)!important;
+}
+@keyframes tikbook-drawer-in{
+ from{transform:translateX(100%)!important;opacity:.7}
+ to{transform:translateX(0)!important;opacity:1}
+}
+dialog.profile-options-dialog .dialog-head{
+ position:sticky!important;top:-24px!important;z-index:4!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ margin:-24px -22px 0!important;padding:24px 22px 17px!important;
+ background:#fff!important;border-bottom:1px solid #eeeef3!important;
+}
+dialog.profile-options-dialog .dialog-head h2{font-size:21px!important;letter-spacing:-.5px!important}
+dialog.profile-options-dialog>p.muted{margin:14px 0 22px!important;font-size:13px!important;line-height:1.5!important}
+dialog.profile-options-dialog .profile-menu-group-title{
+ margin:22px 0 7px!important;padding:0 4px 10px!important;
+ color:#8a8299!important;font-size:10px!important;letter-spacing:.18em!important;
+ border-bottom:1px solid #eceaf1!important;
+}
+dialog.profile-options-dialog .profile-menu-option{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ width:100%!important;min-height:78px!important;gap:14px!important;
+ padding:14px 5px!important;border:0!important;border-bottom:1px solid #eeeef2!important;
+ border-radius:0!important;background:#fff!important;text-align:left!important;
+ color:#242235!important;
+}
+dialog.profile-options-dialog .profile-menu-option:active{background:#f8f5fc!important}
+dialog.profile-options-dialog .profile-menu-option-copy{display:grid!important;gap:6px!important;min-width:0!important}
+dialog.profile-options-dialog .profile-menu-option-copy strong{font-size:14px!important;font-weight:800!important}
+dialog.profile-options-dialog .profile-menu-option-copy small{font-size:11px!important;line-height:1.45!important;color:#858397!important}
+dialog.profile-options-dialog .profile-menu-option-arrow{flex:0 0 auto!important;color:#8e62c7!important;font-size:25px!important}
+dialog.profile-options-dialog .settings-logout{
+ width:100%!important;min-height:48px!important;margin-top:22px!important;
+ border-radius:13px!important;background:#fff0f4!important;color:#c34b72!important;font-weight:800!important;
+}
+@media(max-width:700px){
+ dialog.profile-options-dialog{
+  width:min(420px,88vw)!important;max-width:88vw!important;
+  padding:20px 17px max(22px,env(safe-area-inset-bottom))!important;
+  border-radius:20px 0 0 20px!important;
+ }
+ dialog.profile-options-dialog .dialog-head{top:-20px!important;margin:-20px -17px 0!important;padding:20px 17px 15px!important}
+ dialog.profile-options-dialog .dialog-head h2{font-size:19px!important}
+ dialog.profile-options-dialog .profile-menu-option{min-height:74px!important}
+}
+@media(prefers-reduced-motion:reduce){dialog.profile-options-dialog{animation:none!important}}
