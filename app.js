@@ -440,7 +440,7 @@ async function renderReels(){
   const d=await api("/api/reels"),reels=d.reels||[];feed.replaceChildren();
   if(!reels.length){
    const empty=el("section","card reels-empty-state");empty.append(el("div","reels-empty-icon","▶"),el("h2","","Your Reels feed starts here"),el("p","","Short videos from TIKBOOK creators will appear here. Be the first to share a video."));
-   const create=el("button","primary-button","Create a video post");create.type="button";create.addEventListener("click",()=>renderView("create"));empty.append(create);feed.append(empty);return
+   const create=el("button","primary-button","Create a video post");create.type="button";create.addEventListener("click",()=>{if(!currentUser){showAuth();return}dialog.showModal()});empty.append(create);feed.append(empty);return
   }
   const list=el("div","reels-list reels-feed-pro");
   const observers=[];
