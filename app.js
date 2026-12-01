@@ -500,14 +500,15 @@ async function renderReels(){
    const creator=card.querySelector(".post-head"),caption=card.querySelector(".post-copy,.post-text"),stats=card.querySelector(".post-stats"),actionsReel=card.querySelector(".post-actions"),locationLabel=card.querySelector(".post-location-label");
    if(video){card.insertBefore(stage,video);stage.append(video)}
    if(actionsReel)details.append(actionsReel);
-   const polishIcon=(button,svg,label)=>{if(!button)return;button.innerHTML=svg;button.setAttribute("aria-label",label);button.title=label;button.classList.add("reel-reaction-button");button.append(el("span","reel-reaction-label",label))};
-   polishIcon(actionsReel?.querySelector(".like-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10-8.8 10S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',p.liked?"Liked":"Like");
-   polishIcon(actionsReel?.querySelector(".comment-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5a7.5 7.5 0 0 1 7.5-7.5h2A7.5 7.5 0 0 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',"Comment");
-   polishIcon(actionsReel?.querySelector(".share-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',"Share");
-   polishIcon(actionsReel?.querySelector(".bookmark-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',p.bookmarked?"Saved":"Save");
+   const polishIcon=(button,svg,label,count)=>{if(!button)return;button.innerHTML=svg;button.setAttribute("aria-label",label+" · "+Number(count||0).toLocaleString());button.title=label;button.classList.add("reel-reaction-button");button.append(el("span","reel-reaction-label",Number(count||0).toLocaleString()))};
+   polishIcon(actionsReel?.querySelector(".like-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10-8.8 10S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',p.liked?"Liked":"Like",p.like_count);
+   polishIcon(actionsReel?.querySelector(".comment-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5a7.5 7.5 0 0 1 7.5-7.5h2A7.5 7.5 0 0 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',"Comment",p.comment_count);
+   polishIcon(actionsReel?.querySelector(".share-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',"Share",p.share_count);
+   polishIcon(actionsReel?.querySelector(".bookmark-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',p.bookmarked?"Saved":"Save",p.save_count);
    if(creator)details.append(creator);if(caption)details.append(caption);if(locationLabel)details.append(locationLabel);if(stats)details.append(stats);
    card.insertBefore(details,card.querySelector(".comments-panel")||null);
    if(video){
+    if(p.sound_name||p.sound_url){const track=el("div","reel-track-name","♫  "+(p.sound_name||"Original sound"));track.setAttribute("aria-label","Soundtrack "+(p.sound_name||"Original sound"));stage.append(track)}
     video.classList.add("reel-video-pro");video.muted=true;video.loop=true;video.playsInline=true;video.preload=index<2?"auto":"metadata";video.controls=true;
     video.setAttribute("aria-label","Video by "+p.display_name);
     video.controls=false;
@@ -541,6 +542,8 @@ async function renderReels(){
     }
    }
    const author=card.querySelector(".post-head");if(author)author.classList.add("reel-author-head");
+   stage.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")stage.dataset.swipeStartY=String(event.clientY)},{passive:true});
+   stage.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")return;const start=Number(stage.dataset.swipeStartY);delete stage.dataset.swipeStartY;const delta=event.clientY-start;if(!Number.isFinite(start)||Math.abs(delta)<48)return;const nextTop=delta<0?Math.min(feed.scrollHeight-feed.clientHeight,(index+1)*card.offsetHeight):Math.max(0,(index-1)*card.offsetHeight);feed.scrollTo({top:nextTop,behavior:"smooth"})},{passive:true});
    const actions=card.querySelector(".post-actions");if(actions)actions.classList.add("reel-actions-pro");
    list.append(card)
   });
