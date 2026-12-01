@@ -1835,3 +1835,42 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
  .reel-card-pro .post-copy,.reel-card-pro .post-text{bottom:104px;right:62px;max-height:19%;padding:7px 9px}
  .reel-card-pro .post-actions{bottom:76px;gap:12px}
 }
+
+
+/* Reels media panel and separate creator footer */
+#feed:has(.reels-feed-pro){height:auto;min-height:0;overflow:visible;background:transparent}
+#feed:has(.reels-feed-pro)>.reels-list{width:100%}
+.reels-feed-pro{gap:18px;padding:0 0 20px}
+.reel-card-pro{display:flex;flex-direction:column;height:auto;min-height:0;max-height:none;overflow:hidden;border:1px solid #ffffff16;border-radius:20px;background:#0b0b10;box-shadow:0 12px 34px #0002}
+.reel-media-stage{position:relative;width:100%;height:min(72svh,760px);min-height:320px;overflow:hidden;background:#050507;isolation:isolate}
+.reel-media-stage>.post-media,.reel-media-stage>video.post-media,.reel-media-stage>.reel-video-pro{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;max-height:none;margin:0;border:0;border-radius:0;aspect-ratio:auto;object-fit:cover;background:#000}
+.reel-media-stage .post-actions{position:absolute;right:12px;bottom:18px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:15px;width:54px;padding:8px 4px;border:0;background:transparent}
+.reel-media-stage .post-actions button.reel-reaction-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:48px;min-width:48px;min-height:48px;padding:5px 2px;border:1px solid #ffffff42;border-radius:17px;background:linear-gradient(145deg,#24212dbd,#09090dbd);color:#fff;box-shadow:0 5px 16px #0005;backdrop-filter:blur(12px);transition:transform .18s ease,background .18s ease,color .18s ease}
+.reel-media-stage .post-actions button.reel-reaction-button:active{transform:scale(.91)}
+.reel-media-stage .post-actions button.reel-reaction-button svg{display:block;width:23px;height:23px;flex:0 0 23px}
+.reel-media-stage .post-actions button.reel-reaction-button .reel-reaction-label{font-size:9px;line-height:1;font-weight:750;letter-spacing:.1px}
+.reel-media-stage .post-actions .like-button{color:#ff6b9b}
+.reel-media-stage .post-actions .like-button.liked{color:#ff315d;background:linear-gradient(145deg,#542238e8,#171018e8);border-color:#ff6b9b99}
+.reel-media-stage .post-actions .bookmark-button.saved{color:#a78bfa;border-color:#a78bfa88}
+.reel-media-stage .reel-sound-toggle{position:absolute;top:14px;right:14px;bottom:auto;z-index:7;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#111b;color:#fff;backdrop-filter:blur(10px)}
+.reel-details{position:relative;display:grid;gap:8px;padding:13px 15px 14px;background:linear-gradient(180deg,#111019,#0b0b10);color:#fff}
+.reel-details .post-head{position:relative;inset:auto;display:flex;align-items:center;gap:10px;padding:0;background:none;border:0;z-index:1}
+.reel-details .post-head .avatar{width:42px;height:42px;flex:0 0 42px;border:1px solid #ffffff35}
+.reel-details .post-author button,.reel-details .post-author strong{color:#fff;font-size:14px;font-weight:800;text-shadow:none}
+.reel-details .post-author small{display:block;margin-top:3px;color:#aaa6b8;font-size:11px;text-shadow:none}
+.reel-details .post-copy,.reel-details .post-text{position:relative;inset:auto;max-height:76px;overflow:hidden;margin:0;padding:0;background:none;color:#e8e6ed;font-size:13px;line-height:1.5;text-shadow:none}
+.reel-details .post-location-label{position:relative;inset:auto;color:#aaa6b8;font-size:11px}
+.reel-details .post-stats{position:relative;inset:auto;display:flex;gap:15px;margin-top:2px;padding-top:9px;border-top:1px solid #ffffff17;background:none;color:#aaa6b8;text-shadow:none}
+.reel-details .post-stats strong,.reel-details .post-stats button,.reel-details .post-stats span{color:#aaa6b8;text-shadow:none}
+.reel-details .post-stats button{border:0;background:none}
+@media(max-width:700px){
+ #feed:has(.reels-feed-pro){margin:0 calc(-1 * var(--page-gutter,0px));padding:0}
+ .reels-feed-pro{gap:12px;padding-bottom:14px}
+ .reel-card-pro{width:100%;border:0;border-bottom:1px solid #ffffff20;border-radius:0;box-shadow:none}
+ .reel-media-stage{height:calc(100svh - 280px);min-height:300px;max-height:620px}
+ .reel-media-stage .post-actions{right:8px;bottom:13px;gap:12px;width:48px}
+ .reel-media-stage .post-actions button.reel-reaction-button{width:44px;min-width:44px;min-height:46px;border-radius:15px}
+ .reel-media-stage .post-actions button.reel-reaction-button svg{width:21px;height:21px;flex-basis:21px}
+ .reel-details{padding:12px 13px 15px;gap:7px}
+}
+@media(prefers-reduced-motion:reduce){.reel-media-stage .post-actions button.reel-reaction-button{transition:none}}
