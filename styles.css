@@ -1281,3 +1281,51 @@ h1,h2,h3{letter-spacing:-.045em}
 .tiktok-tile-overlay{padding:28px 9px 9px;font-size:10px}
 .tiktok-pin-toggle{top:10px;right:10px;border-radius:999px;box-shadow:0 3px 12px #0003}
 @media(max-width:700px){.tiktok-profile{width:100%;border-radius:0;border-left:0;border-right:0;box-shadow:none}.profile-tools-bar{min-height:44px;padding:0 13px}.tiktok-profile-cover{height:145px}.tiktok-profile-top{padding:0 14px 19px}.tiktok-profile-avatar{width:90px;height:90px;margin-top:-45px;border-width:4px;font-size:28px}.tiktok-profile-name{font-size:22px}.tiktok-profile-handle{margin-bottom:14px;font-size:12px}.tiktok-profile-stats{margin-bottom:14px;padding:12px 5px;border-radius:13px}.tiktok-profile-stat strong{font-size:19px}.tiktok-profile-stat small{font-size:10px}.tiktok-profile-bio{font-size:12px}.tiktok-profile-tabs{min-height:53px}.tiktok-profile-tab{min-height:53px}.tiktok-profile-grid{gap:2px;padding:2px}.tiktok-post-tile{border-radius:3px}}
+
+
+/* TIKBOOK bottom navigation: dark creator-app dock inspired by the supplied reference */
+.mobile-nav{
+ position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1000!important;
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ align-items:center!important;justify-items:center!important;
+ height:78px!important;padding:8px 13px max(8px,env(safe-area-inset-bottom))!important;
+ background:#08080c!important;border-top:1px solid #24232d!important;
+ box-shadow:0 -8px 28px #09070f25!important;
+}
+.mobile-nav button{
+ position:relative!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:0!important;
+ width:100%!important;height:58px!important;min-width:0!important;padding:5px!important;
+ border:0!important;border-radius:15px!important;background:transparent!important;
+ color:#a7a7b5!important;opacity:1!important;
+}
+.mobile-nav button svg{
+ display:block!important;width:29px!important;height:29px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.mobile-nav button small{
+ display:none!important;
+}
+.mobile-nav button.active{
+ color:#9a68ff!important;background:transparent!important;
+}
+.mobile-nav button.active svg{
+ filter:drop-shadow(0 0 7px #8d5aff65);
+}
+.mobile-nav button.create-nav-button{
+ width:58px!important;height:58px!important;border-radius:17px!important;
+ background:linear-gradient(135deg,#df45b0 0%,#9b55ee 52%,#567cf4 100%)!important;
+ color:#fff!important;box-shadow:0 7px 20px #8654e955!important;
+}
+.mobile-nav button.create-nav-button svg{
+ width:30px!important;height:30px!important;stroke-width:2.2!important;
+}
+.mobile-nav button:active{transform:scale(.94)}
+@media(min-width:701px){.mobile-nav{display:none!important}}
+@media(max-width:700px){
+ .mobile-nav{height:76px!important;padding:7px 12px max(8px,env(safe-area-inset-bottom))!important}
+ .mobile-nav button{height:56px!important}
+ .mobile-nav button svg{width:28px!important;height:28px!important}
+ .mobile-nav button.create-nav-button{width:56px!important;height:56px!important}
+}
