@@ -383,8 +383,8 @@ async function renderDiscover(){
   if((t.hashtags||[]).length){(t.hashtags||[]).slice(0,12).forEach((x,i)=>{
    const b=el("button","discover-tag");b.append(el("span","discover-tag-rank",String(i+1).padStart(2,"0")),el("span","discover-tag-copy", "#"+x.tag),el("small","discover-tag-count",Number(x.post_count||0).toLocaleString()+" posts"));
    b.addEventListener("click",()=>renderHashtag(x.tag));tags.append(b)
-  })}else tags.append(el("p","muted discover-trends-empty","Trending topics will appear here as the community grows."));
- }catch{tags.append(el("p","muted discover-trends-empty","Trending topics are temporarily unavailable."))}
+  })}else{trendPanel.hidden=true}
+ }catch{trendPanel.hidden=true}
  let timer=0,requestNo=0;
  async function run(){
   const q=search.value.trim();clear.hidden=!q;document.getElementById("search").value=q;
@@ -558,7 +558,7 @@ async function renderProfile(){
   const top=el("div","tiktok-profile-top");top.append(avatar,name,handle,stats);if(p.creator_category)top.append(el("span","tiktok-creator-category",p.creator_category));if(p.bio)top.append(bio);
   const social=el("div","tiktok-profile-social-links");const links=[["website_url","Website","↗"],["instagram_url","Instagram","◎"],["tiktok_url","TikTok","♪"],["youtube_url","YouTube","▶"]];links.forEach(([key,label,icon])=>{if(p[key]){const link=el("a","tiktok-social-link",icon+" "+label);link.href=p[key];link.target="_blank";link.rel="noopener noreferrer";link.setAttribute("aria-label",label+" profile link");social.append(link)}});if(social.children.length)top.append(social);wrap.append(top);
   const tabs=el("div","tiktok-profile-tabs"),grid=el("div","tiktok-profile-grid");
-  const posts=d.posts||[],videos=posts.filter(x=>x.media_type==="video");
+  const rawPosts=d.posts||[],seenPostIds=new Set(),posts=rawPosts.filter(post=>{const key=post&&post.id!=null?String(post.id):"";if(!key)return true;if(seenPostIds.has(key))return false;seenPostIds.add(key);return true}),videos=posts.filter(x=>x.media_type==="video");
   const tabData=[["posts","▦","Posts",posts],["videos","▶","Videos",videos]];
   const showTab=key=>{tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.profileTab===key));grid.replaceChildren();const selected=tabData.find(x=>x[0]===key)?.[3]||[];
    if(!selected.length){const empty=el("div","tiktok-profile-empty");empty.append(el("div","tiktok-empty-icon",key==="videos"?"▶":"▦"),el("strong","",key==="videos"?"No videos yet":"No posts yet"),el("small","",key==="videos"?"Your published videos will appear here.":"Share your first photo or video to fill your profile."));grid.append(empty);return}
