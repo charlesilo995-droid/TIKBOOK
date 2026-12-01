@@ -579,6 +579,32 @@ async function renderVerificationAdmin(){
   feed.replaceChildren(wrap)
  }catch(e){feed.replaceChildren(el("div","card empty-feed",e.message))}
 }
+async function openProfileConnections(profile,kind){
+ const type=kind==="following"?"following":"followers";
+ const dlg=el("dialog","connections-dialog"),head=el("div","connections-dialog-head"),title=el("div","connections-title"),close=el("button","close-dialog","×");
+ title.append(el("small","","CREATOR COMMUNITY"),el("h2","",type==="followers"?"Followers":"Following"));close.type="button";close.setAttribute("aria-label","Close connections");close.addEventListener("click",()=>dlg.close());head.append(title,close);
+ const searchWrap=el("label","connections-search-wrap"),search=el("input","connections-search");search.type="search";search.placeholder="Search by name or username";search.autocomplete="off";searchWrap.append(search);
+ const list=el("div","connections-list"),status=el("p","connections-status","Loading accounts…");dlg.append(head,searchWrap,status,list);document.body.append(dlg);
+ dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.addEventListener("cancel",e=>{e.preventDefault();dlg.close()});dlg.showModal();
+ let timer=0,sequence=0;
+ async function load(q=""){
+  const run=++sequence;status.textContent="Loading accounts…";list.replaceChildren();
+  try{
+   const data=await api("/api/users/"+encodeURIComponent(profile.username)+"/connections?type="+type+"&q="+encodeURIComponent(q));
+   if(run!==sequence||!dlg.open)return;
+   const rows=data.connections||[];status.textContent=rows.length?(rows.length+" account"+(rows.length===1?"":"s")):"No accounts found";
+   rows.forEach(user=>{
+    const row=el("div","connection-row"),avatar=el("div","avatar connection-avatar");setAvatar(avatar,{displayName:user.display_name,avatarKey:user.avatar_key});
+    const identity=el("div","connection-identity"),name=el("strong","",user.display_name);if(user.is_verified)name.append(el("span","creator-verified-badge","✓"));identity.append(name,el("small","","@"+user.username));
+    row.append(avatar,identity);
+    if(currentUser&&currentUser.id!==user.id){const follow=el("button","connection-follow",user.followed?"Following":"Follow");follow.type="button";follow.classList.toggle("is-following",!!user.followed);follow.addEventListener("click",async()=>{follow.disabled=true;try{const result=await api("/api/users/"+encodeURIComponent(user.id)+"/follow",{method:"POST",body:"{}"});user.followed=!!result.following;follow.textContent=user.followed?"Following":result.requested?"Requested":"Follow";follow.classList.toggle("is-following",user.followed||!!result.requested);follow.disabled=false}catch(e){follow.disabled=false;alert(e.message)}});row.append(follow)}
+    row.addEventListener("click",e=>{if(e.target.closest("button"))return;dlg.close();if(typeof navigateView==="function"){history.pushState({view:"profile",username:user.username},"","/?profile="+encodeURIComponent(user.username));renderPublicUserProfile?.(user.username)}});list.append(row);
+   });
+  }catch(e){if(run===sequence){status.textContent=e.message||"Could not load accounts";list.replaceChildren()}}
+ }
+ search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>load(search.value.trim()),220)});
+ load();search.focus();
+}
 async function renderProfile(){
  if(!currentUser){setPage("Your profile","Sign in to build your creator identity.");feed.replaceChildren();const box=el("section","profile-guest card");box.append(el("div","profile-guest-icon","◎"),el("h2","","Your creator space"),el("p","muted","Sign in to post videos and build your audience."));const b=el("button","primary-button","Sign in or join");b.addEventListener("click",()=>showAuth());box.append(b);feed.append(box);return}
  setPage("Your profile","Your creator identity, audience and published content.");
@@ -592,7 +618,7 @@ async function renderProfile(){
   const name=el("h2","tiktok-profile-name",p.display_name);if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
   const handle=el("p","tiktok-profile-handle","@"+p.username);
   const stats=el("div","tiktok-profile-stats");
-  [[p.following,"Following"],[p.followers,"Followers"],[p.total_likes||0,"Likes"]].forEach(([n,label])=>{const item=el("div","tiktok-profile-stat");item.append(el("strong","",String(n??0)),el("small","",label));stats.append(item)});
+  [["following","Following",p.following],["followers","Followers",p.followers],["likes","Likes",p.total_likes||0]].forEach(([kind,label,n])=>{const item=el("button","tiktok-profile-stat tiktok-profile-stat-button");item.type="button";item.append(el("strong","",String(n??0)),el("small","",label));if(kind==="likes"){item.disabled=true;item.title="Total likes received"}else item.addEventListener("click",()=>openProfileConnections(p,kind));stats.append(item)});
   const bio=el("p","tiktok-profile-bio",p.bio||"Add a short bio to tell people what you create.");if(!p.bio)bio.classList.add("profile-bio-empty");
   const top=el("div","tiktok-profile-top");top.append(avatar,name,handle,stats);if(p.creator_category)top.append(el("span","tiktok-creator-category",p.creator_category));if(p.bio)top.append(bio);
   const social=el("div","tiktok-profile-social-links");const links=[["website_url","Website","↗"],["instagram_url","Instagram","◎"],["tiktok_url","TikTok","♪"],["youtube_url","YouTube","▶"]];links.forEach(([key,label,icon])=>{if(p[key]){const link=el("a","tiktok-social-link",icon+" "+label);link.href=p[key];link.target="_blank";link.rel="noopener noreferrer";link.setAttribute("aria-label",label+" profile link");social.append(link)}});if(social.children.length)top.append(social);wrap.append(top);
