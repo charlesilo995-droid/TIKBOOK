@@ -313,9 +313,10 @@ async async function renderCreatorMonetization(){
   targets.append(el("h3","","Draft eligibility progress"),el("p","muted","The targets below are internal proposals and may change before the programme launches."));
   const progress=(label,current,target)=>{const row=el("div","eligibility-progress"),top=el("div","eligibility-progress-top");top.append(el("strong","",label),el("span","",Number(current||0).toLocaleString()+" / "+Number(target||0).toLocaleString()));const track=el("div","eligibility-track"),bar=el("span","eligibility-bar");bar.style.width=Math.min(100,Math.max(0,(Number(current||0)/Math.max(1,Number(target||0)))*100))+"%";track.append(bar);row.append(top,track);targets.append(row)};
   progress("Followers",m.followers,p.minFollowers||1000);
-  progress("Views in last 30 days",m.views30Days,p.minViews30Days||10000);
+  progress("Qualified views · last 30 days",m.views30Days,p.minViews30Days||10000);
   progress("Public posts",m.publicPosts,p.minPublicPosts||10);
   progress("Account age (days)",m.accountAgeDays,p.minAccountAgeDays||30);
+  targets.append(el("p","muted","Draft qualified views count unique signed-in accounts that watch at least 5 seconds. Your own views, blocked accounts and anonymous guest views do not count toward this draft target. This is an initial safeguard, not a guarantee against all fake engagement."));
   const verify=el("p","muted",p.requireVerified?"A verified creator badge is included in the draft targets.":"Creator verification is not currently included in the draft targets.");targets.append(verify);
   wrap.append(targets);
   const earnings=el("section","card monetization-earnings"),top=el("div","monetization-earnings-top");top.append(el("div","","Estimated earnings"),el("strong","","Not available"));earnings.append(top,el("p","muted","TIKBOOK has not published eligible-view definitions or revenue rates. Ordinary views are performance statistics only and do not represent money owed."));
