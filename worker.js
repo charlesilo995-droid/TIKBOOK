@@ -483,6 +483,21 @@ export default {
     const currentHash=await digest(match[1]);await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND token_hash<>?").bind(user.id,currentHash).run();
     return json({ok:true,message:"Other sessions signed out"},200,corsHeaders);
    }
+   if(path==="/api/auth/change-password"&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to change your password"},401,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
+    const currentPassword=String(body.currentPassword||""),newPassword=String(body.newPassword||"");
+    if(!currentPassword||!newPassword)return json({ok:false,error:"Enter your current and new passwords"},400,corsHeaders);
+    if(newPassword.length<10||newPassword.length>128)return json({ok:false,error:"New password must be 10–128 characters"},400,corsHeaders);
+    const account=await env.DB.prepare("SELECT password_hash FROM users WHERE id=?").bind(user.id).first();
+    if(!account||!(await verifyPassword(currentPassword,account.password_hash)))return json({ok:false,error:"Your current password is incorrect"},401,corsHeaders);
+    if(await verifyPassword(newPassword,account.password_hash))return json({ok:false,error:"Choose a password you have not used before"},400,corsHeaders);
+    const hashed=await hashPassword(newPassword);
+    await env.DB.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(hashed.salt+":"+hashed.hash,user.id).run();
+    const match=(request.headers.get("authorization")||"").match(/^Bearer\s+([a-f0-9]{64})$/i);
+    if(match){const currentHash=await digest(match[1]);await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND token_hash<>?").bind(user.id,currentHash).run();}
+    return json({ok:true,message:"Password changed. Other devices have been signed out."},200,corsHeaders);
+   }
    if (path === "/api/auth/me" && request.method === "GET") {
     const user=await authenticatedUser(request,env);
     if (!user) return json({ok:false,error:"Session is missing or expired"},401,corsHeaders);
