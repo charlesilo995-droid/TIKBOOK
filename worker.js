@@ -249,11 +249,33 @@ export default {
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts[3]==="follow"&&request.method==="POST"){
     const viewer=await authenticatedUser(request,env);if(!viewer)return json({ok:false,error:"Sign in to follow creators"},401,corsHeaders);
     const target=pathParts[2];if(target===viewer.id)return json({ok:false,error:"You cannot follow yourself"},400,corsHeaders);
-    const exists=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(target).first();if(!exists)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    const targetUser=await env.DB.prepare("SELECT id,account_visibility FROM users WHERE id=?").bind(target).first();if(!targetUser)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).first();
-    if(prior)await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).run();else {await env.DB.prepare("INSERT INTO follows(follower_id,followed_id) VALUES(?,?)").bind(viewer.id,target).run();await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),target,viewer.id,"follow",null,"started following you").run();}
+    if(prior)await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).run();
+    else if(targetUser.account_visibility==="only_me")return json({ok:false,error:"This account is set to Only me"},403,corsHeaders);
+    else if(targetUser.account_visibility==="private"){
+      await env.DB.prepare("INSERT OR IGNORE INTO follow_requests(id,requester_id,target_id) VALUES(?,?,?)").bind(crypto.randomUUID(),viewer.id,target).run();
+      await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),target,viewer.id,"follow_request",null,"requested to follow you").run();
+      const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(target).first();return json({ok:true,following:false,requested:true,followerCount:count.count},200,corsHeaders);
+    } else {await env.DB.prepare("INSERT INTO follows(follower_id,followed_id) VALUES(?,?)").bind(viewer.id,target).run();await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),target,viewer.id,"follow",null,"started following you").run();}
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM follows WHERE followed_id=?").bind(target).first();
-    return json({ok:true,following:!prior,followerCount:count.count},200,corsHeaders);
+    return json({ok:true,following:!prior,requested:false,followerCount:count.count},200,corsHeaders);
+   }
+   if(path==="/api/follow-requests"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in first"},401,corsHeaders);
+    const rows=await env.DB.prepare("SELECT r.id,r.created_at,u.id AS user_id,u.username,u.display_name,u.avatar_key FROM follow_requests r JOIN users u ON u.id=r.requester_id WHERE r.target_id=? ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({ok:true,requests:rows.results||[]},200,corsHeaders);
+   }
+   const followRequestRoute=path.match(/^\/api\/follow-requests\/([a-f0-9-]+)$/i);
+   if(followRequestRoute&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in first"},401,corsHeaders);
+    let body={};try{body=await request.json()}catch{}
+    const req=await env.DB.prepare("SELECT id,requester_id FROM follow_requests WHERE id=? AND target_id=?").bind(followRequestRoute[1],user.id).first();
+    if(!req)return json({ok:false,error:"Follow request not found"},404,corsHeaders);
+    if(body.action==="approve")await env.DB.prepare("INSERT OR IGNORE INTO follows(follower_id,followed_id) VALUES(?,?)").bind(req.requester_id,user.id).run();
+    else if(body.action!=="reject")return json({ok:false,error:"Choose approve or reject"},400,corsHeaders);
+    await env.DB.prepare("DELETE FROM follow_requests WHERE id=? AND target_id=?").bind(req.id,user.id).run();
+    return json({ok:true,approved:body.action==="approve"},200,corsHeaders);
    }
    if (path === "/api/auth/register" && request.method === "POST") {
     let body; try { body = await request.json(); } catch { return json({ok:false,error:"Invalid JSON body"},400,corsHeaders); }
