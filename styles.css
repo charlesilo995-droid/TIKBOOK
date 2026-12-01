@@ -1483,3 +1483,14 @@ dialog.profile-options-dialog{
  touch-action:pan-y!important;
  overscroll-behavior-x:contain!important;
 }
+
+
+/* Finger-follow drawer movement */
+dialog.profile-options-dialog{
+ transition:transform .22s cubic-bezier(.2,.8,.2,1)!important;
+ will-change:transform;
+}
+dialog.profile-options-dialog.dragging{
+ transition:none!important;
+ cursor:grabbing;
+}
