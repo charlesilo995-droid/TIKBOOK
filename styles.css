@@ -305,3 +305,13 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 @media(max-width:600px){.creator-post-dialog{width:calc(100% - 12px);padding:14px;border-radius:18px}.post-media-preview{max-height:280px}.composer-preview-media{max-height:270px}.creator-dialog-foot{align-items:center}.creator-dialog-foot>span{max-width:46%}}
 
 .view-total{font-size:11px;color:#817c90;font-weight:700}.post-stats-modern .view-total{margin-left:auto}.reel-caption .view-total{display:block;color:#fff;opacity:.88;margin-top:4px}
+
+/* TIKBOOK creator menu and analytics */
+.profile-tools-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface, #fff)}
+.profile-menu-trigger{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font-size:22px;font-weight:800;cursor:pointer}
+.profile-options-dialog{width:min(520px,calc(100% - 24px));max-height:88vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:20px}
+.profile-menu-group-title{margin:18px 2px 7px;font-size:10px;letter-spacing:1.5px;color:var(--muted)}
+.profile-menu-option{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;padding:13px 5px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.profile-menu-option-copy{display:grid;gap:4px}.profile-menu-option-copy strong{font-size:13px}.profile-menu-option-copy small{font-size:11px;color:var(--muted)}.profile-menu-option-arrow{font-size:24px;color:var(--muted)}
+.analytics-wrap{display:grid;gap:18px}.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.analytics-metric{padding:15px;display:grid;gap:7px}.analytics-metric small,.analytics-metric span,.analytics-post-copy small,.analytics-post-stats small,.analytics-note{font-size:11px;color:var(--muted)}.analytics-metric strong{font-size:26px;letter-spacing:-1px}.analytics-section-title{font-size:17px;margin:2px 0}.analytics-top-list{display:grid;gap:9px}.analytics-top-item{padding:13px;display:flex;align-items:center;justify-content:space-between;gap:12px}.analytics-post-copy,.analytics-post-stats{display:grid;gap:5px;min-width:0}.analytics-post-copy strong{font-size:12px;overflow-wrap:anywhere}.analytics-post-stats{text-align:right;flex-shrink:0}.analytics-post-stats strong{font-size:12px}.analytics-note{line-height:1.6}
+@media(min-width:700px){.analytics-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
