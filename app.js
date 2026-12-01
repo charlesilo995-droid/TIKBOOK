@@ -479,6 +479,7 @@ async function renderReels(){
  const refresh=el("button","reels-refresh-button","↻ Refresh Reels");refresh.type="button";
  refresh.addEventListener("click",()=>{refresh.disabled=true;refresh.textContent="Refreshing…";renderReels()});
  toolbar.append(refresh);
+ window.__tikbookReelObservers?.forEach(o=>o.disconnect());window.__tikbookReelObservers=[];
  feed.replaceChildren(el("p","muted","Loading videos…"));
  try{
   const d=await api("/api/reels?refresh="+Date.now()),reels=d.reels||[];feed.replaceChildren();
@@ -489,7 +490,6 @@ async function renderReels(){
    const create=el("button","primary-button","Create a video post");create.type="button";create.addEventListener("click",()=>{if(!currentUser){showAuth();return}dialog.showModal()});empty.append(create);feed.append(empty);return
   }
   const list=el("div","reels-list reels-feed-pro");
-  window.__tikbookReelObservers?.forEach(o=>o.disconnect());
   const observers=[];window.__tikbookReelObservers=observers;
   reels.forEach((p,index)=>{
    const card=postCard(p);card.classList.add("reel-card-pro");card.dataset.reelIndex=String(index);
@@ -535,15 +535,13 @@ async function renderReels(){
     media?.append(sound);
     if("IntersectionObserver" in window){
      const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-      if(entry.isIntersecting&&entry.intersectionRatio>=.72){video.play().catch(()=>{});if(video.currentTime>=video.duration)video.currentTime=0}
+      if(entry.isIntersecting&&entry.intersectionRatio>=.6){video.play().catch(()=>{});if(video.currentTime>=video.duration)video.currentTime=0}
       else video.pause()
      }),{threshold:[0,.25,.5,.72,1]});
      observer.observe(card);observers.push(observer)
     }
    }
    const author=card.querySelector(".post-head");if(author)author.classList.add("reel-author-head");
-   stage.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")stage.dataset.swipeStartY=String(event.clientY)},{passive:true});
-   stage.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")return;const start=Number(stage.dataset.swipeStartY);delete stage.dataset.swipeStartY;const delta=event.clientY-start;if(!Number.isFinite(start)||Math.abs(delta)<48)return;const nextTop=delta<0?Math.min(feed.scrollHeight-feed.clientHeight,(index+1)*card.offsetHeight):Math.max(0,(index-1)*card.offsetHeight);feed.scrollTo({top:nextTop,behavior:"smooth"})},{passive:true});
    const actions=card.querySelector(".post-actions");if(actions)actions.classList.add("reel-actions-pro");
    list.append(card)
   });
