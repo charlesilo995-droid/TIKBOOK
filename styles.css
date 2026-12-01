@@ -532,3 +532,24 @@ body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-s
 .tiktok-social-link{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid #e9e5f1;border-radius:30px;background:#fff;color:#5e4388;text-decoration:none;font-size:10px;font-weight:800;transition:background .15s,border-color .15s}
 .tiktok-social-link:hover{background:#f7f1ff;border-color:#cbb6e8}
 @media(max-width:600px){.tiktok-profile-cover{height:132px}.tiktok-profile-social-links{gap:6px}.tiktok-social-link{padding:7px 10px;font-size:9px}}
+
+
+/* Creator verification application and review */
+.verification-wrap{display:grid;gap:14px;max-width:760px;margin:0 auto}
+.verification-form,.verification-status,.verification-review-card{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff)}
+.verification-form{display:grid;gap:13px}
+.verification-form h2{margin:0;font-size:19px}
+.verification-form>p{margin:0;line-height:1.6;font-size:12px}
+.verification-field{display:grid;gap:7px;font-size:12px;font-weight:800}
+.verification-input{width:100%;min-height:44px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface,#fff);color:var(--text);font:inherit;font-weight:500}
+textarea.verification-input{min-height:110px;resize:vertical}
+.verification-note{padding:11px;border-radius:10px;background:var(--surface);font-size:11px!important}
+.verification-message{min-height:18px;color:var(--muted);font-size:12px}
+.verification-status{display:grid;gap:8px;line-height:1.6}
+.verification-review-card{display:grid;gap:10px}
+.verification-review-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.verification-state{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.verification-review-actions{display:flex;gap:9px;flex-wrap:wrap}
+.verification-review-actions button{flex:1;min-width:130px;min-height:42px}
+.tiktok-profile-name{display:flex;align-items:center;justify-content:center;gap:6px}
+.creator-verified-badge{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#2588ee;color:#fff;font-size:11px;font-weight:900;vertical-align:middle}
