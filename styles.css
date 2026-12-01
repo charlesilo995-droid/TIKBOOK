@@ -1904,3 +1904,55 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 #feed.reels-page-feed .reels-feed-info{margin:0!important;padding:6px!important;background:#101018!important;color:#aaa6b8!important;font-size:10px!important}
 @media(max-width:700px){#feed.reels-page-feed{width:100%!important;max-width:none!important;height:calc(100dvh - 176px)!important;min-height:430px!important;margin:0 calc(-1 * var(--page-gutter,0px))!important;border-radius:0!important}#feed.reels-page-feed .reel-card-pro{height:calc(100dvh - 176px)!important;min-height:430px!important}#feed.reels-page-feed .reel-media-stage{min-height:250px!important}#feed.reels-page-feed .reel-details{min-height:122px!important;max-height:150px!important;padding:10px 65px 10px 12px!important;gap:6px!important}#feed.reels-page-feed .reel-media-stage .post-actions{right:8px!important;bottom:12px!important;gap:10px!important;width:46px!important}#feed.reels-page-feed .reel-media-stage .post-actions button.reel-reaction-button{width:43px!important;min-width:43px!important;min-height:45px!important;border-radius:14px!important}#feed.reels-page-feed .reel-media-stage .post-actions button.reel-reaction-button svg{width:20px!important;height:20px!important;flex-basis:20px!important}#feed.reels-page-feed .reel-media-stage .reel-sound-toggle{top:10px!important;right:10px!important}}
 @media(prefers-reduced-motion:reduce){#feed.reels-page-feed{scroll-behavior:auto!important}}
+
+
+/* TIKBOOK Reels reaction placement and immersive sizing */
+#feed.reels-page-feed{width:100%!important;max-width:none!important;height:calc(100dvh - 126px)!important;min-height:500px!important;margin:0 calc(-1 * var(--page-gutter,0px))!important;border-radius:0!important;background:#000!important}
+#feed.reels-page-feed>.reels-list.reels-feed-pro{width:100%!important;max-width:none!important;height:auto!important;gap:0!important}
+#feed.reels-page-feed .reel-card-pro{width:100%!important;height:calc(100dvh - 126px)!important;min-height:500px!important;max-height:none!important;border:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important}
+#feed.reels-page-feed .reel-card-pro .reel-media-stage{height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 auto!important;width:100%!important;background:#000!important}
+#feed.reels-page-feed .reel-media-stage>.post-media,#feed.reels-page-feed .reel-media-stage>video.post-media,#feed.reels-page-feed .reel-media-stage>.reel-video-pro{object-fit:cover!important;object-position:center center!important}
+#feed.reels-page-feed .reel-details{position:relative!important;display:block!important;flex:0 0 auto!important;width:100%!important;min-height:112px!important;max-height:138px!important;overflow-y:auto!important;padding:12px 190px 12px 14px!important;background:linear-gradient(110deg,#111018,#1a1724)!important;border-top:1px solid #ffffff25!important}
+#feed.reels-page-feed .reel-details .post-head{min-height:42px!important;width:100%!important}
+#feed.reels-page-feed .reel-details .post-actions{position:absolute!important;top:13px!important;right:12px!important;bottom:auto!important;left:auto!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;width:auto!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important}
+#feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:39px!important;min-width:39px!important;height:42px!important;min-height:42px!important;padding:3px!important;border:1px solid #ffffff38!important;border-radius:12px!important;background:linear-gradient(145deg,#343044,#15131d)!important;color:#fff!important;box-shadow:0 4px 14px #0006!important;backdrop-filter:blur(12px)!important}
+#feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button svg{width:19px!important;height:19px!important;flex:0 0 19px!important}
+#feed.reels-page-feed .reel-details .post-actions .reel-reaction-label{font-size:8px!important;line-height:1!important;font-weight:850!important}
+#feed.reels-page-feed .reel-details .post-actions .like-button{color:#ff77a5!important}
+#feed.reels-page-feed .reel-details .post-actions .like-button.liked{color:#ff315d!important;border-color:#ff5a89!important;background:#4b1d32!important}
+#feed.reels-page-feed .reel-details .post-actions .bookmark-button.saved{color:#c1a9ff!important;border-color:#a78bfa!important}
+#feed.reels-page-feed .reel-details .post-copy,#feed.reels-page-feed .reel-details .post-text{margin-top:7px!important;max-height:38px!important}
+#feed.reels-page-feed .reel-details .post-stats{display:none!important}
+#feed.reels-page-feed .reel-media-stage .post-actions{position:static!important}
+#feed.reels-page-feed .reel-media-stage .reel-sound-toggle{top:14px!important;right:14px!important}
+#feed.reels-page-feed .reels-feed-info{display:none!important}
+@media(max-width:700px){
+ #feed.reels-page-feed{height:calc(100dvh - 126px)!important;min-height:0!important}
+ #feed.reels-page-feed .reel-card-pro{height:calc(100dvh - 126px)!important;min-height:0!important}
+ #feed.reels-page-feed .reel-media-stage{min-height:0!important}
+ #feed.reels-page-feed .reel-details{min-height:108px!important;max-height:132px!important;padding:10px 184px 10px 12px!important}
+ #feed.reels-page-feed .reel-details .post-actions{top:12px!important;right:9px!important;gap:5px!important}
+ #feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button{width:39px!important;min-width:39px!important;height:42px!important;min-height:42px!important;border-radius:11px!important}
+ #feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button svg{width:18px!important;height:18px!important;flex-basis:18px!important}
+ #feed.reels-page-feed .reel-details .post-copy,#feed.reels-page-feed .reel-details .post-text{max-height:34px!important;margin-top:5px!important;font-size:11px!important}
+}
+@media(max-width:390px){
+ #feed.reels-page-feed .reel-details{padding-right:172px!important}
+ #feed.reels-page-feed .reel-details .post-actions{gap:3px!important;right:7px!important}
+ #feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button{width:37px!important;min-width:37px!important}
+}
+
+
+/* TIKBOOK bold typography and premium motion system */
+body{font-weight:600;letter-spacing:-.18px}
+h1,h2,h3,h4,.welcome-row h1,.section-heading h2,.feed-heading h2,.post-author strong,.creator-profile h2,.profile-post-heading,.nav-link,.primary-button,.small-primary,.tab,.profile-menu-option strong{font-weight:850!important;letter-spacing:-.35px}
+button,.nav-link,.mobile-nav button,.icon-button,.story,.post-card-modern,.card,.discover-creator-card,.profile-menu-option{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background-color .22s ease,border-color .22s ease}
+button:active,.nav-link:active,.mobile-nav button:active{transform:scale(.96)}
+.primary-button,.small-primary{box-shadow:0 8px 22px #8d56e52e}
+.primary-button:hover,.small-primary:hover{transform:translateY(-2px);filter:saturate(1.12) brightness(1.04)}
+.nav-link:hover,.profile-menu-option:hover,.discover-creator-card:hover{transform:translateX(3px);box-shadow:0 8px 22px #25213b14}
+.brand-mark,.story-ring,.avatar{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease}
+.brand:hover .brand-mark,.mobile-brand:hover .brand-mark{transform:rotate(-9deg) scale(1.08);box-shadow:0 10px 28px #a14b9b55}
+.post-card-modern,.discover-creator-card,.card{animation:tikbook-rise-in .42s cubic-bezier(.2,.75,.25,1) both}
+@keyframes tikbook-rise-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
