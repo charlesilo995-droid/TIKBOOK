@@ -890,7 +890,12 @@ async function renderNotifications(){
    });
    const shown=items.filter(n=>(activeNotificationFilter==="all"||notificationCategory(n.type)===activeNotificationFilter)&&(!unreadOnly||!n.read_at));
    list.replaceChildren();
+   let lastGroup="";
    shown.forEach(n=>{
+    const stamp=new Date(String(n.created_at||"").replace(" ","T")+(String(n.created_at||"").endsWith("Z")?"":"Z"));
+    const dayGap=Number.isNaN(stamp.getTime())?99:Math.floor((new Date().setHours(0,0,0,0)-new Date(stamp.getFullYear(),stamp.getMonth(),stamp.getDate()).getTime())/86400000);
+    const group=dayGap<=0?"TODAY":dayGap===1?"YESTERDAY":"EARLIER";
+    if(group!==lastGroup){list.append(el("div","notification-date-heading",group));lastGroup=group}
     const row=el("button","notification-item"+(n.read_at?"":" notification-unread"));
     row.type="button";row.setAttribute("aria-label",(n.read_at?"":"Unread notification: ")+(n.actor_display_name||"TIKBOOK")+" "+(n.message||""));
     const icon=n.type==="like"?"♥":n.type==="comment"?"▤":n.type==="follow"?"＋":n.type==="follow_request"||n.type==="follow_approved"?"♧":n.type==="message"?"✉":n.type==="mention"?"@":n.type==="order"||n.type==="order_update"?"▣":"↗";
