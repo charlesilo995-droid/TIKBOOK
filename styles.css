@@ -1967,3 +1967,12 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 @media(max-width:700px){body:has(#feed.reels-page-feed) .main-content{padding-bottom:64px!important}body:has(#feed.reels-page-feed) #feed.reels-page-feed{height:calc(100dvh - 126px)!important}}
 /* High-contrast, heavier type for key labels while preserving dark surfaces */
 .welcome-row h1,.section-heading h2,.feed-heading h2,.profile-post-heading,.creator-profile h2,.nav-link,.post-author strong,.settings-row strong,.profile-menu-option strong{color:#171725!important;font-weight:900!important}
+
+/* Reels swipe + live engagement counts + soundtrack label */
+#feed.reels-page-feed{touch-action:pan-y!important;overscroll-behavior-y:contain!important;scroll-behavior:smooth!important;}
+#feed.reels-page-feed .reel-media-stage,#feed.reels-page-feed .reel-media-stage video{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;}
+#feed.reels-page-feed .reel-details .post-actions{touch-action:pan-x!important;}
+#feed.reels-page-feed .reel-track-name{position:absolute;left:14px;right:190px;bottom:12px;z-index:5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;font-size:11px;font-weight:850;letter-spacing:.1px;text-shadow:0 2px 8px #000;background:linear-gradient(90deg,#09090dc9,#09090d00);padding:7px 9px;border-radius:9px;pointer-events:none}
+#feed.reels-page-feed .reel-details .post-actions button.reel-reaction-button{min-width:38px!important}
+#feed.reels-page-feed .reel-details .post-actions .reel-reaction-label{font-size:9px!important;font-variant-numeric:tabular-nums!important}
+@media(max-width:700px){#feed.reels-page-feed .reel-track-name{right:178px;bottom:10px;font-size:10px}#feed.reels-page-feed .reel-details .post-actions{gap:4px!important}}
