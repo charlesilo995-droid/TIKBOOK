@@ -49,7 +49,7 @@ async function renderProfile(){
   const coverWord=el("div","profile-cover-word","TIKBOOK");cover.append(coverWord);
   setAvatar(av,{displayName:p.display_name,avatarKey:p.avatar_key});
   const identity=el("div","profile-identity");identity.append(el("h2","",""+p.display_name+(p.is_verified?" ✓":"")),el("p","muted","@"+p.username),el("p","profile-bio",p.bio||"Tell the world what you create."));
-  const stats=el("div","profile-stats");stats.append(el("div","",""+p.post_count+"<small>Posts</small>"),el("div","",""+p.followers+"<small>Followers</small>"),el("div","",""+p.following+"<small>Following</small>"));
+  const stats=el("div","profile-stats");[[p.post_count,"Posts"],[p.followers,"Followers"],[p.following,"Following"]].forEach(([count,label])=>{const stat=el("div","profile-stat");stat.append(el("strong","",String(count)),el("small","",label));stats.append(stat)});
   const edit=el("button","profile-edit-button","✎  Edit profile");edit.addEventListener("click",editProfile);
   body.append(av,identity,edit);hero.append(cover,body,stats);feed.append(hero);
   const tabs=el("div","profile-content-tabs");tabs.append(el("span","profile-tab-active","▦  Posts"),el("span","","♡  Liked"));feed.append(tabs);
