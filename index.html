@@ -25,12 +25,12 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="creator-card"><div class="creator-icon">✦</div><strong>Your voice matters.</strong><p>Share what you create with the world.</p><button id="side-create" class="small-primary">Create a post</button></div>
-        <div class="mini-user"><div class="avatar avatar-me">C</div><div><strong>Guest creator</strong><small>@yourhandle</small></div><span class="more">···</span></div>
+        <div class="mini-user"><div class="avatar avatar-me" id="side-avatar">G</div><div><strong id="side-name">Guest creator</strong><small id="side-handle">@guest</small></div><button id="side-auth" class="text-auth">Sign in</button></div>
       </div>
     </aside>
 
     <main class="main-content">
-      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">t</span> TIKBOOK</div><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search creators, topics and posts" aria-label="Search"></label><div class="top-actions"><button class="icon-button" aria-label="Messages">✉</button><button class="avatar avatar-me top-avatar" data-view="profile" aria-label="Open profile">C</button></div></header>
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">t</span> TIKBOOK</div><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search creators, topics and posts" aria-label="Search"></label><div class="top-actions"><button class="icon-button" aria-label="Messages">✉</button><button class="avatar avatar-me top-avatar" id="top-avatar" data-view="profile" aria-label="Open profile">G</button><button class="auth-button" id="top-auth">Sign in</button></div></header>
       <div class="content-grid">
         <section class="feed-column">
           <div class="welcome-row"><div><p class="eyebrow">YOUR WORLD. YOUR PEOPLE.</p><h1 id="page-title">Good to see you.</h1><p class="muted" id="page-subtitle">Discover ideas, creators and stories worth sharing.</p></div><button class="primary-button" id="hero-create">＋ Create post</button></div>
@@ -41,7 +41,7 @@
             <button class="story"><span class="story-ring ring-gold"><b>SK</b></span><small>Success</small></button>
             <button class="story"><span class="story-ring ring-green"><b>MK</b></span><small>Mika</small></button>
           </div></section>
-          <section class="composer card"><div class="avatar avatar-me">C</div><button class="composer-prompt" id="composer-open">What would you like to share today?</button><button class="composer-send" id="composer-send">Post</button><div class="composer-tools"><span>▧ Photo</span><span>▷ Short video</span><span>☻ Feeling</span></div></section>
+          <section class="composer card"><div class="avatar avatar-me">G</div><button class="composer-prompt" id="composer-open">What would you like to share today?</button><button class="composer-send" id="composer-send">Post</button><div class="composer-tools"><span>▧ Photo</span><span>▷ Short video</span><span>☻ Feeling</span></div></section>
           <div class="feed-heading"><h2 id="feed-heading">For you</h2><div class="feed-tabs"><button class="tab active" data-feed="for-you">For you</button><button class="tab" data-feed="latest">Latest</button></div></div>
           <div id="feed" class="feed-list">
             <article class="post card"><div class="post-head"><div class="avatar avatar-pink">AM</div><div class="post-author"><strong>Amara M. <span class="verified">✓</span></strong><small>@amaracreates · 12 min</small></div><button class="post-menu" aria-label="More options">···</button></div><p class="post-copy">A reminder for today: your journey doesn't have to look like anyone else's. Keep showing up, keep creating, and trust your timing. ✨</p><div class="quote-art"><span class="quote-mark">“</span><strong>MAKE YOUR<br>OWN MAGIC.</strong><small>ONE DAY AT A TIME.</small><span class="art-star">✳</span></div><div class="post-stats"><span>♥ 248 likes</span><span>32 comments</span></div><div class="post-actions"><button class="like-button">♡ <span>Like</span></button><button class="comment-button">▢ Comment</button><button class="share-button">↗ Share</button></div></article>
@@ -57,6 +57,27 @@
     </main>
   </div>
   <nav class="mobile-nav"><button class="active" data-view="home">⌂<small>Home</small></button><button data-view="discover">⌕<small>Discover</small></button><button id="mobile-create">＋<small>Create</small></button><button data-view="notifications">♧<small>Alerts</small></button><button data-view="profile">◎<small>Profile</small></button></nav>
+
+  <dialog id="auth-dialog" class="post-dialog auth-dialog">
+    <div class="dialog-head"><h2 id="auth-title">Welcome to TIKBOOK</h2><button class="close-dialog" id="auth-close" aria-label="Close">×</button></div>
+    <div class="auth-tabs"><button class="auth-tab active" data-auth-mode="login">Sign in</button><button class="auth-tab" data-auth-mode="register">Create account</button></div>
+    <form id="login-form" class="auth-form">
+      <label>Email or username<input name="emailOrUsername" autocomplete="username" required placeholder="Your email or username"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="10" placeholder="At least 10 characters"></label>
+      <p class="auth-message" id="login-message" role="status"></p>
+      <button class="primary-button auth-submit" type="submit">Sign in</button>
+    </form>
+    <form id="register-form" class="auth-form" hidden>
+      <label>Display name<input name="displayName" autocomplete="name" required minlength="2" maxlength="50" placeholder="How people will know you"></label>
+      <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" placeholder="Choose a unique username"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="Create a strong password"></label>
+      <p class="auth-hint">Use at least 10 characters. Keep your password private.</p>
+      <p class="auth-message" id="register-message" role="status"></p>
+      <button class="primary-button auth-submit" type="submit">Create my account</button>
+    </form>
+  </dialog>
+
   <dialog id="post-dialog" class="post-dialog"><form method="dialog" id="post-form"><div class="dialog-head"><h2>Create a post</h2><button class="close-dialog" aria-label="Close">×</button></div><textarea id="post-text" maxlength="1000" placeholder="Share an idea, a moment or a story..." required></textarea><div class="dialog-foot"><span>Keep it kind. Keep it creative.</span><button class="primary-button" type="submit">Publish post</button></div></form></dialog>
   <script src="/app.js"></script>
 </body>
