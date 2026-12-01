@@ -4,6 +4,10 @@ const encoder = new TextEncoder();
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
 const unhex = value => new Uint8Array(value.match(/.{2}/g).map(x => parseInt(x, 16)));
 async function digest(value) { return hex(await crypto.subtle.digest("SHA-256", encoder.encode(value))); }
+async function ensureReferralTables(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS referral_codes (user_id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS referral_events (id TEXT PRIMARY KEY, referrer_user_id TEXT NOT NULL, event_type TEXT NOT NULL CHECK(event_type IN ('click','install','signup')), visitor_key TEXT, referred_user_id TEXT UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(referrer_user_id,event_type,visitor_key))").run();
+}
 async function hashPassword(password, saltHex) {
   const salt = saltHex ? unhex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
@@ -278,9 +282,29 @@ export default {
     await env.DB.prepare("DELETE FROM follow_requests WHERE id=? AND target_id=?").bind(req.id,user.id).run();
     return json({ok:true,approved:body.action==="approve"},200,corsHeaders);
    }
+   if(path==="/api/referrals/event"&&request.method==="POST"){
+    await ensureReferralTables(env);
+    let body={};try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
+    const code=String(body.code||"").trim().toLowerCase(),type=String(body.type||""),visitorKey=String(body.visitorKey||"");
+    if(!["click","install"].includes(type)||! /^[a-z0-9_]{3,24}$/.test(code)||! /^[a-zA-Z0-9_-]{20,80}$/.test(visitorKey))return json({ok:false,error:"Invalid referral event"},400,corsHeaders);
+    const ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(code).first();
+    if(!ref)return json({ok:false,error:"Referral link not found"},404,corsHeaders);
+    await env.DB.prepare("INSERT OR IGNORE INTO referral_events(id,referrer_user_id,event_type,visitor_key) VALUES(?,?,?,?)").bind(crypto.randomUUID(),ref.user_id,type,visitorKey).run();
+    return json({ok:true,recorded:true},200,corsHeaders);
+   }
+   if(path==="/api/referrals/me"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your referral link"},401,corsHeaders);
+    await ensureReferralTables(env);
+    const code=String(user.username||"").toLowerCase();
+    await env.DB.prepare("INSERT OR IGNORE INTO referral_codes(user_id,code) VALUES(?,?)").bind(user.id,code).run();
+    const stats=await env.DB.prepare("SELECT event_type,COUNT(*) AS count FROM referral_events WHERE referrer_user_id=? GROUP BY event_type").bind(user.id).all();
+    const counts={click:0,install:0,signup:0};for(const row of stats.results||[])counts[row.event_type]=row.count;
+    return json({ok:true,code,link:"https://tikbook-web.charlesilo995.workers.dev/?ref="+encodeURIComponent(code),counts},200,corsHeaders);
+   }
    if (path === "/api/auth/register" && request.method === "POST") {
     let body; try { body = await request.json(); } catch { return json({ok:false,error:"Invalid JSON body"},400,corsHeaders); }
     const email=String(body.email||"").trim().toLowerCase(), username=String(body.username||"").trim().toLowerCase(), displayName=String(body.displayName||"").trim(), password=String(body.password||""), sellerEnabled=body.sellerEnabled===true?1:0;
+    const referralCode=String(body.referralCode||"").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({ok:false,error:"Enter a valid email address"},400,corsHeaders);
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return json({ok:false,error:"Username must be 3–24 characters using letters, numbers or underscores"},400,corsHeaders);
     if (displayName.length<2 || displayName.length>50) return json({ok:false,error:"Display name must be 2–50 characters"},400,corsHeaders);
@@ -292,6 +316,7 @@ export default {
     const pw=await hashPassword(password), userId=crypto.randomUUID();
     stage = "register:insert-user";
     await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name,seller_enabled) VALUES (?,?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName,sellerEnabled).run();
+    if(referralCode&&/^[a-z0-9_]{3,24}$/.test(referralCode)){await ensureReferralTables(env);const ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(referralCode).first();if(ref&&ref.user_id!==userId)await env.DB.prepare("INSERT OR IGNORE INTO referral_events(id,referrer_user_id,event_type,visitor_key,referred_user_id) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),ref.user_id,"signup","signup_"+userId,userId).run();}
     stage = "register:fetch-user";
     const user=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id = ?").bind(userId).first();
     stage = "register:create-session";
