@@ -54,7 +54,10 @@ export default {
    if(path==="/api/notifications"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view notifications"},401,corsHeaders);
     const rows=await env.DB.prepare("SELECT n.id,n.type,n.post_id,n.message,n.created_at,n.read_at,u.username,u.display_name AS actor_display_name FROM notifications n JOIN users u ON u.id=n.actor_id WHERE n.recipient_id=? ORDER BY n.created_at DESC LIMIT 100").bind(user.id).all();
-    return json({ok:true,notifications:rows.results||[]},200,corsHeaders);
+    const unread=await env.DB.prepare("SELECT COUNT(*) AS count FROM notifications WHERE recipient_id=? AND read_at IS NULL").bind(user.id).first();
+    const grouped=await env.DB.prepare("SELECT type,COUNT(*) AS count FROM notifications WHERE recipient_id=? AND read_at IS NULL GROUP BY type").bind(user.id).all();
+    const unreadByType={};for(const item of grouped.results||[])unreadByType[item.type]=item.count;
+    return json({ok:true,notifications:rows.results||[],unreadCount:unread?.count||0,unreadByType},200,corsHeaders);
    }
    if(path==="/api/notifications/read"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to update notifications"},401,corsHeaders);
