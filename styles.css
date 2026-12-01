@@ -1378,3 +1378,35 @@ h1,h2,h3{letter-spacing:-.045em}
  .top-actions .top-avatar{width:34px!important;height:34px!important}
  .top-actions .auth-button{padding:0 8px!important;font-size:10px!important}
 }
+
+
+/* Reels interaction polish: double-tap feedback and mobile comment sheet */
+.reel-doubletap-heart{
+ position:absolute;z-index:7;left:50%;top:45%;transform:translate(-50%,-50%) scale(.25);
+ color:#fff;font-size:clamp(76px,18vw,132px);line-height:1;
+ text-shadow:0 5px 28px #0008,0 0 18px #ff4e9b88;
+ opacity:0;pointer-events:none;
+}
+.reel-doubletap-heart.show{animation:reel-heart-pop .72s cubic-bezier(.18,.8,.3,1) both}
+@keyframes reel-heart-pop{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}
+ 22%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+ 48%{opacity:1;transform:translate(-50%,-50%) scale(.94)}
+ 100%{opacity:0;transform:translate(-50%,-58%) scale(1)}
+}
+.reel-card-pro .reel-actions-pro{gap:14px}
+.reel-card-pro .reel-actions-pro button{transition:transform .16s ease,background .16s ease}
+.reel-card-pro .reel-actions-pro button:active{transform:scale(.88);background:#ffffff35}
+.reel-card-pro .reel-actions-pro .like-button.liked{color:#ff4f91;text-shadow:0 0 12px #ff4f9188}
+.reel-card-pro .comments-panel{
+ border:1px solid #ffffff25;border-radius:20px 20px 12px 12px;
+ padding:16px;background:#fff;color:#242235;box-shadow:0 -12px 36px #0004;
+}
+.reel-card-pro .comments-panel .comments-panel-head{position:sticky;top:0;background:#fff;padding-bottom:10px}
+.reel-card-pro .comments-panel .comment-compose{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding-top:10px}
+.reel-card-pro .comments-panel .comment-compose input{min-width:0;flex:1}
+@media(max-width:700px){
+ .reel-card-pro .comments-panel{left:0;right:0;bottom:0;max-height:68%;border-radius:22px 22px 0 0;padding:17px 14px max(18px,env(safe-area-inset-bottom))}
+ .reel-doubletap-heart{top:43%}
+}
+@media(prefers-reduced-motion:reduce){.reel-doubletap-heart.show{animation:none;opacity:1;transform:translate(-50%,-50%) scale(1)}}
