@@ -65,7 +65,7 @@ export default {
     const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,b.created_at FROM user_blocks b JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC").bind(user.id).all();
     return json({ok:true,blocked:rows.results||[]},200,corsHeaders);
    }
-   const blockRoute=path.match(/^\\/api\\/users\\/([a-f0-9-]+)\\/block$/i);
+   const blockRoute=path.match(/^\/api\/users\/([a-f0-9-]+)\/block$/i);
    if(blockRoute&&(request.method==="POST"||request.method==="DELETE")){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage blocked accounts"},401,corsHeaders);
     const targetId=blockRoute[1];if(targetId===user.id)return json({ok:false,error:"You cannot block your own account"},400,corsHeaders);
@@ -199,7 +199,7 @@ export default {
    }
    if(path==="/api/conversations"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your inbox"},401,corsHeaders);
-    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT m.body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) AS unread_count FROM users u WHERE u.id<>? AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=u.id AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=u.id)) AND EXISTS(SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id)) ORDER BY last_message_at DESC LIMIT 100").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT m.body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) AS unread_count FROM users u WHERE u.id<>? AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=u.id AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=u.id)) AND EXISTS(SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id)) ORDER BY last_message_at DESC LIMIT 100").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
     return json({ok:true,conversations:rows.results||[]},200,corsHeaders);
    }
    const messageRoute=path.match(/^\/api\/messages\/([a-z0-9_.-]{2,30})$/i);
@@ -207,6 +207,7 @@ export default {
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view messages"},401,corsHeaders);
     const other=await env.DB.prepare("SELECT id,username,display_name,avatar_key,is_verified FROM users WHERE username=?").bind(messageRoute[1].toLowerCase()).first();
     if(!other)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,other.id,other.id,user.id).first();if(blocked)return json({ok:false,error:"Messaging is unavailable for these accounts"},403,corsHeaders);
     await env.DB.prepare("UPDATE messages SET read_at=datetime('now') WHERE sender_id=? AND recipient_id=? AND read_at IS NULL").bind(other.id,user.id).run();
     const rows=await env.DB.prepare("SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,m.read_at,u.username,u.display_name,u.avatar_key FROM messages m JOIN users u ON u.id=m.sender_id WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?) ORDER BY m.created_at ASC,m.rowid ASC LIMIT 300").bind(user.id,other.id,other.id,user.id).all();
     return json({ok:true,creator:other,messages:rows.results||[]},200,corsHeaders);
@@ -215,6 +216,7 @@ export default {
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to send a message"},401,corsHeaders);
     const other=await env.DB.prepare("SELECT id,username,display_name FROM users WHERE username=?").bind(messageRoute[1].toLowerCase()).first();
     if(!other)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,other.id,other.id,user.id).first();if(blocked)return json({ok:false,error:"Messaging is unavailable for these accounts"},403,corsHeaders);
     if(other.id===user.id)return json({ok:false,error:"You cannot message yourself"},400,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
     const content=String(body.body||"").trim();if(!content||content.length>2000)return json({ok:false,error:"Message must contain 1–2,000 characters"},400,corsHeaders);
@@ -356,7 +358,10 @@ export default {
     const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const viewer=await authenticatedUser(request,env);
-    const isOwner=!!viewer&&viewer.id===profile.id;const followsProfile=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
+    const isOwner=!!viewer&&viewer.id===profile.id;
+    const blocked=viewer&&!isOwner?await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,profile.id,profile.id,viewer.id).first():null;
+    if(blocked)return json({ok:false,error:"This profile is unavailable"},404,corsHeaders);
+    const followsProfile=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,profile.id).first():null;
     if(profile.account_visibility==="only_me"&&!isOwner)return json({ok:false,error:"This account is private"},404,corsHeaders);
     if(profile.account_visibility==="private"&&!isOwner&&!followsProfile)return json({ok:true,profile:{id:profile.id,username:profile.username,display_name:profile.display_name,avatar_key:profile.avatar_key,is_verified:profile.is_verified,account_visibility:"private",followers:profile.followers,following:profile.following,post_count:0,followed:false,total_likes:0},posts:[],likedPosts:[],savedPosts:[],repostedPosts:[]},200,corsHeaders);
     const postSelect="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
@@ -377,6 +382,7 @@ export default {
     const viewer=await authenticatedUser(request,env);if(!viewer)return json({ok:false,error:"Sign in to follow creators"},401,corsHeaders);
     const target=pathParts[2];if(target===viewer.id)return json({ok:false,error:"You cannot follow yourself"},400,corsHeaders);
     const targetUser=await env.DB.prepare("SELECT id,account_visibility FROM users WHERE id=?").bind(target).first();if(!targetUser)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,target,target,viewer.id).first();if(blocked)return json({ok:false,error:"Following is unavailable for these accounts"},403,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).first();
     if(prior)await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target).run();
     else if(targetUser.account_visibility==="only_me")return json({ok:false,error:"This account is set to Only me"},403,corsHeaders);
