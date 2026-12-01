@@ -1082,3 +1082,11 @@ textarea.verification-input{min-height:110px;resize:vertical}
 .tikbook-track-fields small{color:#aaa5b3;font-size:9px}
 .tikbook-track-time{width:58px;height:27px;padding:0 5px;border:1px solid #484251;border-radius:6px;background:#292631;color:#fff;font-size:10px}
 @media(max-width:420px){.tikbook-track-panel{padding:10px}.tikbook-track-label{min-width:49px}.tikbook-track-time{width:50px}.tikbook-track-head{align-items:flex-start;flex-direction:column;gap:3px}}
+
+.tikbook-clip-row[draggable="true"]{cursor:grab}
+.tikbook-clip-row[draggable="true"]:active{cursor:grabbing}
+.tikbook-clip-row[draggable="true"] .tikbook-clip-pick{touch-action:pan-y}
+.tikbook-track-fields{flex-wrap:wrap}
+.tikbook-track-time[type="range"]{width:58px;accent-color:#b77aff;padding:0}
+.tikbook-track-time[type="number"]{width:55px}
+@media(max-width:520px){.tikbook-track-row{align-items:flex-start;flex-wrap:wrap}.tikbook-track-fields{width:100%;margin-left:0;gap:5px}.tikbook-track-fields small{font-size:8px}.tikbook-track-time[type="range"]{width:48px}}
