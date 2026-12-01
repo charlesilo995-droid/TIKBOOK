@@ -341,29 +341,93 @@ async function renderProfile(){
 async function renderInbox(){
  if(!currentUser){setPage("Inbox","Sign in to start conversations.");const b=el("button","primary-button","Sign in");b.addEventListener("click",()=>showAuth());feed.replaceChildren(b);return}
  setPage("Inbox","Private conversations with your creator community.");
- const shell=el("section","inbox-shell card"),head=el("div","inbox-heading"),title=el("div","","Messages"),refresh=el("button","inbox-refresh","↻ Refresh");
- refresh.addEventListener("click",renderInbox);head.append(title,refresh);
- const search=el("input","inbox-search");search.placeholder="Find a creator to message…";search.type="search";
- const results=el("div","inbox-search-results"),list=el("div","conversation-list");
- shell.append(head,search,results,el("div","inbox-list-label","RECENT CONVERSATIONS"),list);feed.replaceChildren(shell);
- async function load(){list.replaceChildren(el("p","muted","Loading conversations…"));try{const d=await api("/api/conversations");list.replaceChildren();if(!d.conversations.length){list.append(el("div","inbox-empty","No conversations yet. Search for a creator above to send your first message."));return}d.conversations.forEach(c=>{const row=el("button","conversation-row"),av=el("div","avatar avatar-me conversation-avatar");setAvatar(av,{displayName:c.display_name,avatarKey:c.avatar_key});const info=el("span","conversation-info");info.append(el("strong","",c.display_name),el("small","","@"+c.username),el("span","conversation-last",c.last_message||"Start chatting"));row.append(av,info);if(c.unread_count)row.append(el("span","conversation-unread",String(c.unread_count)));row.addEventListener("click",()=>renderConversation(c.username));list.append(row)})}catch(x){list.replaceChildren(el("p","muted",x.message))}}
- let timer;search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(async()=>{if(!search.value.trim()){results.replaceChildren();return}try{const d=await api("/api/discover?q="+encodeURIComponent(search.value.trim()));results.replaceChildren();(d.creators||[]).filter(x=>x.username!==currentUser.username).slice(0,6).forEach(p=>{const b=el("button","inbox-search-result"),av=el("div","avatar avatar-me");setAvatar(av,{displayName:p.display_name,avatarKey:p.avatar_key});b.append(av,el("span","",p.display_name+" · @"+p.username));b.addEventListener("click",()=>renderConversation(p.username));results.append(b)});if(!results.children.length)results.append(el("small","muted","No creators found."))}catch(x){results.replaceChildren(el("small","muted",x.message))}},250)});
- await load();
+ const shell=el("section","inbox-shell card"),head=el("div","inbox-heading"),title=el("div","inbox-title-block"),refresh=el("button","inbox-refresh","↻");
+ title.append(el("span","inbox-kicker","YOUR COMMUNITY"),el("h2","","Messages"),el("p","","Your private conversations, all in one place."));
+ refresh.type="button";refresh.setAttribute("aria-label","Refresh conversations");refresh.addEventListener("click",load);head.append(title,refresh);
+ const stats=el("div","inbox-summary"),total=el("div","inbox-summary-card"),unread=el("div","inbox-summary-card");
+ total.append(el("small","","CONVERSATIONS"),el("strong","","—"));unread.append(el("small","","UNREAD MESSAGES"),el("strong","","—"));stats.append(total,unread);
+ const searchWrap=el("div","inbox-search-wrap"),searchIcon=el("span","inbox-search-symbol","⌕"),search=el("input","inbox-search");search.placeholder="Search creators by name or username";search.type="search";search.autocomplete="off";searchWrap.append(searchIcon,search);
+ const results=el("div","inbox-search-results"),filterbar=el("div","inbox-filterbar"),allBtn=el("button","inbox-filter active","All"),unreadBtn=el("button","inbox-filter","Unread"),list=el("div","conversation-list"),empty=el("div","inbox-empty");
+ allBtn.type=unreadBtn.type="button";filterbar.append(el("strong","","Recent chats"),allBtn,unreadBtn);
+ let conversations=[],showUnread=false,searchTimer;
+ allBtn.addEventListener("click",()=>{showUnread=false;allBtn.classList.add("active");unreadBtn.classList.remove("active");draw()});
+ unreadBtn.addEventListener("click",()=>{showUnread=true;unreadBtn.classList.add("active");allBtn.classList.remove("active");draw()});
+ function draw(){
+  const shown=conversations.filter(c=>!showUnread||Number(c.unread_count)>0);
+  list.replaceChildren();
+  shown.forEach(c=>{
+   const row=el("button","conversation-row"+(Number(c.unread_count)>0?" conversation-row-unread":""));row.type="button";
+   const av=el("div","avatar avatar-me conversation-avatar");setAvatar(av,{displayName:c.display_name,avatarKey:c.avatar_key});
+   const info=el("span","conversation-info"),top=el("span","conversation-topline");
+   top.append(el("strong","",c.display_name||c.username),el("small","",c.last_message_at?new Date(String(c.last_message_at).replace(" ","T")+"Z").toLocaleDateString(undefined,{month:"short",day:"numeric"}):""));
+   const preview=el("span","conversation-last",c.last_message||"Start chatting");
+   info.append(top,el("small","conversation-handle","@"+c.username),preview);
+   row.append(av,info);
+   if(Number(c.unread_count)>0)row.append(el("span","conversation-unread",Number(c.unread_count)>99?"99+":String(c.unread_count)));
+   row.addEventListener("click",()=>renderConversation(c.username));list.append(row)
+  });
+  empty.hidden=shown.length>0;
+  empty.replaceChildren(el("span","inbox-empty-icon",showUnread?"✓":"✉"),el("strong","",showUnread?"You're all caught up":"No conversations yet"),el("small","",showUnread?"You have no unread messages right now.":"Search for a creator above to start your first conversation."));
+  allBtn.textContent="All · "+conversations.length;
+  const unreadTotal=conversations.reduce((sum,c)=>sum+Number(c.unread_count||0),0);
+  unreadBtn.textContent="Unread · "+unreadTotal;
+  total.querySelector("strong").textContent=String(conversations.length);
+  unread.querySelector("strong").textContent=String(unreadTotal);
+ }
+ async function load(){
+  refresh.disabled=true;list.replaceChildren(el("p","muted","Loading your conversations…"));
+  try{const d=await api("/api/conversations");conversations=d.conversations||[];draw()}
+  catch(x){list.replaceChildren(el("p","muted",x.message))}
+  finally{refresh.disabled=false}
+ }
+ search.addEventListener("input",()=>{
+  clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
+   const query=search.value.trim();results.replaceChildren();if(!query)return;
+   try{
+    const d=await api("/api/discover?q="+encodeURIComponent(query));
+    (d.creators||[]).filter(x=>x.username!==currentUser.username).slice(0,6).forEach(p=>{
+     const b=el("button","inbox-search-result"),av=el("div","avatar avatar-me");setAvatar(av,{displayName:p.display_name,avatarKey:p.avatar_key});
+     const copy=el("span","inbox-search-result-copy");copy.append(el("strong","",p.display_name),el("small","","@"+p.username));b.append(av,copy);
+     b.addEventListener("click",()=>renderConversation(p.username));results.append(b)
+    });
+    if(!results.children.length)results.append(el("small","muted","No creators found."));
+   }catch(x){results.replaceChildren(el("small","muted",x.message))}
+  },250)
+ });
+ shell.append(head,stats,searchWrap,results,filterbar,list,empty);feed.replaceChildren(shell);await load()
 }
 async function renderConversation(username){
  if(!currentUser){showAuth();return}
  currentView="inbox";setNavActive("inbox");setPage("Messages","Private conversation on TIKBOOK.");feed.replaceChildren(el("p","muted","Opening conversation…"));
  try{
   const d=await api("/api/messages/"+encodeURIComponent(username));
-  const shell=el("section","chat-shell card"),head=el("div","chat-head"),back=el("button","chat-back","‹ Inbox");back.addEventListener("click",renderInbox);
+  const shell=el("section","chat-shell card"),head=el("div","chat-head"),back=el("button","chat-back","‹");
+  back.type="button";back.setAttribute("aria-label","Back to inbox");back.addEventListener("click",renderInbox);
   const av=el("div","avatar avatar-me chat-avatar");setAvatar(av,{displayName:d.creator.display_name,avatarKey:d.creator.avatar_key});
-  const name=el("div","chat-person");name.append(el("strong","",d.creator.display_name),el("small","","@"+d.creator.username));const profile=el("button","chat-profile-link","View profile");profile.addEventListener("click",()=>openCreator(d.creator.username));head.append(back,av,name,profile);
-  const messages=el("div","chat-messages");
-  (d.messages||[]).forEach(m=>{const mine=m.sender_id===currentUser.id,bubble=el("div",mine?"chat-bubble mine":"chat-bubble");bubble.append(el("p","",m.body),el("small","",new Date((m.created_at||"").replace(" ","T")+"Z").toLocaleString()));messages.append(bubble)});
-  if(!d.messages.length)messages.append(el("div","chat-first-note","Say hello and start the conversation."));
-  const form=el("form","chat-compose"),emoji=el("button","chat-emoji","☺"),input=el("input","chat-input");emoji.type="button";emoji.setAttribute("aria-label","Add emoji");emoji.addEventListener("click",()=>{input.value+=(input.value?" ":"")+"😊";input.focus()});input.placeholder="Write a message…";input.maxLength=2000;const send=el("button","chat-send","➤");send.type="submit";form.append(emoji,input,send);
-  form.addEventListener("submit",async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;send.disabled=true;try{await api("/api/messages/"+encodeURIComponent(username),{method:"POST",body:JSON.stringify({body})});input.value="";await renderConversation(username)}catch(x){alert(x.message)}finally{send.disabled=false}});
-  shell.append(head,messages,form);feed.replaceChildren(shell);messages.scrollTop=messages.scrollHeight;input.focus();
+  const name=el("div","chat-person");name.append(el("strong","",d.creator.display_name),el("small","","@"+d.creator.username));
+  const profile=el("button","chat-profile-link","View profile");profile.type="button";profile.addEventListener("click",()=>openCreator(d.creator.username));
+  const person=el("div","chat-person-wrap");person.append(av,name);head.append(back,person,profile);
+  const messages=el("div","chat-messages"),items=d.messages||[];let previousDay="";
+  function messageDate(value){const raw=String(value||"").replace(" ","T"),date=new Date(raw.endsWith("Z")||/[+-]\\d\\d:\\d\\d$/.test(raw)?raw:raw+"Z");return Number.isNaN(date.getTime())?null:date}
+  function dayLabel(date){const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),day=new Date(date.getFullYear(),date.getMonth(),date.getDate()),diff=Math.round((today-day)/86400000);return diff===0?"Today":diff===1?"Yesterday":date.toLocaleDateString(undefined,{month:"long",day:"numeric",year:date.getFullYear()!==now.getFullYear()?"numeric":undefined})}
+  items.forEach(m=>{
+   const date=messageDate(m.created_at),day=date?dayLabel(date):"";
+   if(day&&day!==previousDay){messages.append(el("div","chat-day-divider",day));previousDay=day}
+   const mine=m.sender_id===currentUser.id,bubble=el("div",mine?"chat-bubble mine":"chat-bubble"),time=el("small","chat-message-time",date?date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"");
+   bubble.append(el("p","",m.body),time);messages.append(bubble)
+  });
+  if(!items.length)messages.append(el("div","chat-first-note", "Say hello and start the conversation."));
+  const form=el("form","chat-compose"),emoji=el("button","chat-emoji","☺"),input=el("input","chat-input"),send=el("button","chat-send","➤");
+  emoji.type="button";emoji.setAttribute("aria-label","Add emoji");emoji.addEventListener("click",()=>{input.value+=(input.value?" ":"")+"😊";input.focus()});
+  input.placeholder="Write a message…";input.maxLength=2000;input.autocomplete="off";send.type="submit";send.setAttribute("aria-label","Send message");form.append(emoji,input,send);
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();const body=input.value.trim();if(!body)return;
+   send.disabled=true;input.disabled=true;
+   try{await api("/api/messages/"+encodeURIComponent(username),{method:"POST",body:JSON.stringify({body})});input.value="";await renderConversation(username)}
+   catch(x){alert(x.message)}
+   finally{send.disabled=false;input.disabled=false}
+  });
+  shell.append(head,messages,form);feed.replaceChildren(shell);messages.scrollTop=messages.scrollHeight;input.focus()
  }catch(x){feed.replaceChildren(el("div","card empty-feed",x.message));const b=el("button","primary-button","Back to inbox");b.addEventListener("click",renderInbox);feed.append(b)}
 }
 async function renderCreatorGrowth(){
