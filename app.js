@@ -359,7 +359,7 @@ async function renderDiscover(){
   const t=await api("/api/hashtags/trending");
   if((t.hashtags||[]).length){(t.hashtags||[]).slice(0,12).forEach((x,i)=>{
    const b=el("button","discover-tag");b.append(el("span","discover-tag-rank",String(i+1).padStart(2,"0")),el("span","discover-tag-copy", "#"+x.tag),el("small","discover-tag-count",Number(x.post_count||0).toLocaleString()+" posts"));
-   b.addEventListener("click",()=>{search.value="#"+x.tag;document.getElementById("search").value=search.value;clear.hidden=false;run()});tags.append(b)
+   b.addEventListener("click",()=>renderHashtag(x.tag));tags.append(b)
   })}else tags.append(el("p","muted discover-trends-empty","Trending topics will appear here as the community grows."));
  }catch{tags.append(el("p","muted discover-trends-empty","Trending topics are temporarily unavailable."))}
  let timer=0,requestNo=0;
@@ -368,7 +368,7 @@ async function renderDiscover(){
   const thisRequest=++requestNo;
   results.replaceChildren(el("p","muted discover-loading","Finding creators and posts…"));
   try{
-   const d=await api("/api/discover?q="+encodeURIComponent(q));
+   const apiQuery=q.startsWith("#")?q.slice(1):q;const d=await api("/api/discover?q="+encodeURIComponent(apiQuery));
    if(thisRequest!==requestNo)return;
    results.replaceChildren();
    const creators=d.creators||[],posts=d.posts||[];
