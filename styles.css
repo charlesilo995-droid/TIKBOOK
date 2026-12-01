@@ -521,4 +521,4 @@ body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-s
 .notification-icon-like{color:#ed477c}
 .notification-icon-comment{color:#7550b8}
 .notification-icon-follow,.notification-icon-follow_request{color:#168a75}
-@media(max-width:700px){.notification-top-button{width:34px;height:34px;border-radius:10px}.notification-toolbar{align-items:flex-start}.notification-filters{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.notification-filter{padding:9px 4px}.notification-mark-read{width:100%}.notification-item{padding:12px;gap:9px}.notification-icon{width:35px;height:35px;flex:0 0 35px}.notification-copy strong{font-size:12px}}
+@media(max-width:700px){.notification-top-button{width:34px;height:34px;border-radius:10px}.notification-toolbar{align-items:flex-start}.notification-filters{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}.notification-filter{padding:9px 4px}.notification-mark-read{width:100%}.notification-item{padding:12px;gap:9px}.notification-icon{width:35px;height:35px;flex:0 0 35px}.notification-copy strong{font-size:12px}}
