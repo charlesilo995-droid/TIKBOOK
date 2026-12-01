@@ -382,6 +382,7 @@ function renderSettings(){
  back.addEventListener("click",()=>renderView("profile"));wrap.append(back);
  const section=(title,description,action,label="Open")=>{const row=el("div","card settings-row"),info=el("div","settings-info");info.append(el("strong","",title),el("small","",description));const b=el("button","settings-action",label);b.addEventListener("click",action);row.append(info,b);wrap.append(row)};
  section("Creator analytics","See views, likes, comments and shares",()=>renderView("analytics"),"View");
+ section("Creator earnings","Check monetization status and future payout information",()=>renderView("monetization"),"Open");
  section("Edit profile","Change your display name, bio and profile photo",editProfile,"Edit");
  section("Saved posts","View posts you bookmarked",()=>renderView("bookmarks"));
  section("Sound library","Browse audio shared by creators",()=>renderView("sounds"));
