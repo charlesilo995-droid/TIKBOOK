@@ -1634,3 +1634,32 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .verification-message{font-size:13px;overflow-wrap:anywhere}
 .creator-verified-badge{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;border-radius:50%;background:#2674ed;color:#fff;font-size:11px;font-weight:900;vertical-align:middle;box-shadow:0 1px 4px #2674ed40}
 @media(max-width:560px){.verification-hero{padding:17px;align-items:flex-start}.verification-hero-icon{width:46px;height:46px;flex-basis:46px;border-radius:15px}.verification-hero-copy h2{font-size:18px}.verification-form,.verification-status{padding:16px}}
+
+
+/* TikTok-inspired profile image controls and crop editor */
+.tiktok-profile-cover{position:relative;background-size:cover;background-position:center;overflow:hidden}
+.tiktok-profile-cover.has-cover{background-repeat:no-repeat}
+.tiktok-cover-add{position:absolute;right:14px;bottom:13px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border:1px solid #ffffff70;border-radius:999px;background:#111827b8;color:#fff;font-size:12px;font-weight:800;backdrop-filter:blur(10px)}
+.tiktok-cover-add:hover{background:#111827e8}
+.tiktok-profile-avatar{position:relative;overflow:visible}
+.tiktok-avatar-add{position:absolute;right:-3px;bottom:0;width:31px;height:31px;display:grid;place-items:center;border:3px solid #fff;border-radius:50%;background:#fe2c55;color:#fff;font-size:22px;line-height:1;font-weight:500;box-shadow:0 3px 12px #0003}
+.profile-edit-dialog{max-width:720px}
+.profile-image-edit-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.profile-image-editor{padding:14px;border:1px solid #ffffff18;border-radius:16px;background:#ffffff08;display:grid;gap:12px}
+.profile-image-editor-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-image-editor-copy{display:grid;gap:4px}.profile-image-editor-copy strong{font-size:13px}.profile-image-editor-copy small{font-size:11px;color:#aaa6b8}
+.profile-image-choose{flex:0 0 auto;padding:9px 13px;border:1px solid #ffffff30;border-radius:999px;background:#ffffff12;color:#fff;font-size:11px;font-weight:800}
+.profile-image-stage{position:relative;display:grid;place-items:center;overflow:hidden;margin:auto;width:100%;height:190px;border:1px dashed #ffffff35;border-radius:13px;background:linear-gradient(135deg,#262337,#151521)}
+.profile-image-stage-avatar{width:150px;height:150px;border-radius:50%}
+.profile-image-stage-cover{height:170px}
+.profile-image-stage-img{width:100%;height:100%;object-fit:cover;object-position:center;transform-origin:center;pointer-events:none}
+.profile-image-stage-avatar .profile-image-stage-img{border-radius:50%}
+.profile-image-plus{position:absolute;display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:50%;background:#fe2c55;color:#fff;font-size:27px;line-height:1;box-shadow:0 3px 14px #0006;pointer-events:none}
+.profile-image-stage-cover .profile-image-plus{right:12px;bottom:12px;width:32px;height:32px;font-size:23px}
+.profile-image-fit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#c9c5d3}
+.profile-image-fit{padding:8px 10px;border:1px solid #ffffff28;border-radius:9px;background:#22212e;color:#fff;font-size:11px}
+.profile-image-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.profile-image-control{display:grid;gap:7px;font-size:10px;color:#d5d1df}
+.profile-image-control span{display:flex;justify-content:space-between;gap:5px}.profile-image-control output{color:#fff;font-weight:800}
+.profile-image-control input{width:100%;accent-color:#fe2c55}
+@media(max-width:600px){.profile-image-controls{grid-template-columns:1fr}.profile-image-stage{height:160px}.profile-image-stage-avatar{width:130px;height:130px}.profile-edit-dialog{width:calc(100% - 16px);max-height:94vh}.profile-edit-form{padding:14px}.tiktok-cover-add{right:9px;bottom:9px;padding:8px 11px;font-size:11px}}
