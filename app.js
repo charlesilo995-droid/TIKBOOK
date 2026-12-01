@@ -325,6 +325,12 @@ async function renderSecuritySessions(){
  const wrap=el("div","settings-wrap"),back=el("button","settings-back","‹ Back to settings");
  back.onclick=()=>renderView("settings");wrap.append(back);
  const note=el("div","card settings-row");note.append(el("div","settings-info").append(el("strong","","Password safety"),el("small","","Use a unique password. Password reset and two-step verification are not enabled yet.")));wrap.append(note);
+ const passwordCard=el("div","card settings-password-card"),passwordTitle=el("strong","","Change password"),passwordHint=el("small","","Confirm your current password, then choose a new password with at least 10 characters.");
+ const passwordForm=document.createElement("form");passwordForm.className="settings-password-form";
+ const makePasswordField=(label,name,autocomplete)=>{const l=document.createElement("label");l.textContent=label;const i=document.createElement("input");i.type="password";i.name=name;i.autocomplete=autocomplete;i.required=true;i.minLength=name==="currentPassword"?1:10;i.maxLength=128;i.placeholder=name==="currentPassword"?"Current password":"At least 10 characters";l.append(i);return l};
+ passwordForm.append(makePasswordField("Current password","currentPassword","current-password"),makePasswordField("New password","newPassword","new-password"),makePasswordField("Confirm new password","confirmPassword","new-password"));
+ const passwordMessage=el("p","auth-message",""),passwordSubmit=el("button","settings-action","Update password");passwordSubmit.type="submit";passwordForm.append(passwordMessage,passwordSubmit);passwordCard.append(passwordTitle,passwordHint,passwordForm);wrap.append(passwordCard);
+ passwordForm.addEventListener("submit",async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(passwordForm));passwordMessage.textContent="";if(values.newPassword!==values.confirmPassword){passwordMessage.textContent="The new passwords do not match.";return}passwordSubmit.disabled=true;passwordSubmit.textContent="Updating…";try{const result=await api("/api/auth/change-password",{method:"POST",body:JSON.stringify({currentPassword:values.currentPassword,newPassword:values.newPassword})});passwordMessage.textContent=result.message;passwordForm.reset()}catch(error){passwordMessage.textContent=error.message}finally{passwordSubmit.disabled=false;passwordSubmit.textContent="Update password"}});
  try{
   const d=await api("/api/auth/sessions");
   (d.sessions||[]).forEach(s=>{
