@@ -1476,3 +1476,10 @@ dialog.profile-options-dialog .settings-logout{
  dialog.profile-options-dialog .profile-menu-option{min-height:74px!important}
 }
 @media(prefers-reduced-motion:reduce){dialog.profile-options-dialog{animation:none!important}}
+
+
+/* Keep vertical menu scrolling natural while enabling horizontal swipe-to-dismiss */
+dialog.profile-options-dialog{
+ touch-action:pan-y!important;
+ overscroll-behavior-x:contain!important;
+}
