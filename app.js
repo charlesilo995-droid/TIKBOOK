@@ -1,127 +1,36 @@
-const API_BASE = "https://tikbook-api.charlesilo995.workers.dev";
-const TOKEN_KEY = "tikbook_session_token";
-const dialog = document.getElementById("post-dialog");
-const form = document.getElementById("post-form");
-const postText = document.getElementById("post-text");
-const feed = document.getElementById("feed");
-const authDialog = document.getElementById("auth-dialog");
-const loginForm = document.getElementById("login-form");
-const registerForm = document.getElementById("register-form");
-let currentUser = null;
-
-function getToken(){ try{return localStorage.getItem(TOKEN_KEY)}catch{return null} }
-function setToken(token){ try{localStorage.setItem(TOKEN_KEY,token)}catch{} }
-function clearToken(){ try{localStorage.removeItem(TOKEN_KEY)}catch{} }
-async function api(path, options={}){
-  const headers={"content-type":"application/json",...(options.headers||{})};
-  const token=getToken(); if(token) headers.authorization="Bearer "+token;
-  const response=await fetch(API_BASE+path,{...options,headers});
-  const data=await response.json().catch(()=>({ok:false,error:"The server returned an unreadable response"}));
-  if(!response.ok||!data.ok) throw new Error(data.error||"Something went wrong. Please try again.");
-  return data;
-}
-function showAuth(mode="login"){
-  authDialog.showModal();
-  setAuthMode(mode);
-}
-function setAuthMode(mode){
-  const registering=mode==="register";
-  loginForm.hidden=registering; registerForm.hidden=!registering;
-  document.querySelectorAll(".auth-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.authMode===mode));
-  document.getElementById("auth-title").textContent=registering?"Create your TIKBOOK account":"Welcome back";
-  document.getElementById("login-message").textContent="";
-  document.getElementById("register-message").textContent="";
-}
-function updateUserUI(){
-  const name=currentUser?.displayName||"Guest creator";
-  const handle=currentUser?"@"+currentUser.username:"@guest";
-  const initial=currentUser?.displayName?.trim()?.charAt(0)?.toUpperCase()||"G";
-  document.getElementById("side-name").textContent=name;
-  document.getElementById("side-handle").textContent=handle;
-  document.getElementById("side-avatar").textContent=initial;
-  document.getElementById("top-avatar").textContent=initial;
-  document.querySelector(".composer .avatar").textContent=initial;
-  document.querySelector(".composer-prompt").textContent=currentUser?"What would you like to share, "+name.split(" ")[0]+"?":"Sign in to share something with the community.";
-  document.getElementById("top-auth").textContent=currentUser?"Log out":"Sign in";
-  document.getElementById("side-auth").textContent=currentUser?"Log out":"Sign in";
-  if(currentUser){
-    document.getElementById("page-title").textContent="Welcome, "+name.split(" ")[0]+".";
-    document.getElementById("page-subtitle").textContent="Your TIKBOOK creator account is ready.";
-  }
-}
-async function loadCurrentUser(){
-  if(!getToken()){updateUserUI();return}
-  try{const data=await api("/api/auth/me");currentUser=data.user}
-  catch{clearToken();currentUser=null}
-  updateUserUI();
-}
-function showAuthMessage(id,message){document.getElementById(id).textContent=message}
-function setSubmitting(formElement,active,label){
-  const button=formElement.querySelector("button[type=submit]");
-  button.disabled=active;button.textContent=active?"Please wait…":label;
-}
-loginForm.addEventListener("submit",async event=>{
-  event.preventDefault();const values=Object.fromEntries(new FormData(loginForm).entries());
-  showAuthMessage("login-message","");setSubmitting(loginForm,true,"Sign in");
-  try{
-    const data=await api("/api/auth/login",{method:"POST",body:JSON.stringify(values)});
-    setToken(data.token);currentUser=data.user;updateUserUI();authDialog.close();loginForm.reset();
-  }catch(error){showAuthMessage("login-message",error.message)}
-  finally{setSubmitting(loginForm,false,"Sign in")}
-});
-registerForm.addEventListener("submit",async event=>{
-  event.preventDefault();const values=Object.fromEntries(new FormData(registerForm).entries());
-  showAuthMessage("register-message","");setSubmitting(registerForm,true,"Create my account");
-  try{
-    const data=await api("/api/auth/register",{method:"POST",body:JSON.stringify(values)});
-    setToken(data.token);currentUser=data.user;updateUserUI();authDialog.close();registerForm.reset();
-  }catch(error){showAuthMessage("register-message",error.message)}
-  finally{setSubmitting(registerForm,false,"Create my account")}
-});
-document.querySelectorAll("[data-auth-mode]").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
-document.getElementById("auth-close").addEventListener("click",()=>authDialog.close());
-async function handleAuthButton(){
-  if(!currentUser){showAuth("login");return}
-  try{await api("/api/auth/logout",{method:"POST",body:"{}"})}catch{}
-  clearToken();currentUser=null;updateUserUI();
-}
-document.getElementById("top-auth").addEventListener("click",handleAuthButton);
-document.getElementById("side-auth").addEventListener("click",handleAuthButton);
-
-function openComposer(){
-  if(!currentUser){showAuth("login");return}
-  dialog.showModal();postText.focus();
-}
+const API_BASE="https://tikbook-api.charlesilo995.workers.dev";
+const TOKEN_KEY="tikbook_session_token";
+const dialog=document.getElementById("post-dialog"),form=document.getElementById("post-form"),postText=document.getElementById("post-text"),feed=document.getElementById("feed"),authDialog=document.getElementById("auth-dialog"),loginForm=document.getElementById("login-form"),registerForm=document.getElementById("register-form");
+let currentUser=null;
+function getToken(){try{return localStorage.getItem(TOKEN_KEY)}catch{return null}}
+function setToken(t){try{localStorage.setItem(TOKEN_KEY,t)}catch{}}
+function clearToken(){try{localStorage.removeItem(TOKEN_KEY)}catch{}}
+async function api(path,options={}){const headers={"content-type":"application/json",...(options.headers||{})};const token=getToken();if(token)headers.authorization="Bearer "+token;const response=await fetch(API_BASE+path,{...options,headers});const data=await response.json().catch(()=>({ok:false,error:"Unreadable server response"}));if(!response.ok||!data.ok)throw new Error(data.error||"Something went wrong");return data}
+function showAuth(mode="login"){authDialog.showModal();setAuthMode(mode)}
+function setAuthMode(mode){const reg=mode==="register";loginForm.hidden=reg;registerForm.hidden=!reg;document.querySelectorAll(".auth-tab").forEach(t=>t.classList.toggle("active",t.dataset.authMode===mode));document.getElementById("auth-title").textContent=reg?"Create your TIKBOOK account":"Welcome back";document.getElementById("login-message").textContent="";document.getElementById("register-message").textContent=""}
+function updateUserUI(){const name=currentUser?.displayName||"Guest creator",handle=currentUser?"@"+currentUser.username:"@guest",initial=currentUser?.displayName?.trim()?.charAt(0)?.toUpperCase()||"G";document.getElementById("side-name").textContent=name;document.getElementById("side-handle").textContent=handle;document.getElementById("side-avatar").textContent=initial;document.getElementById("top-avatar").textContent=initial;document.querySelector(".composer .avatar").textContent=initial;document.querySelector(".composer-prompt").textContent=currentUser?"What would you like to share, "+name.split(" ")[0]+"?":"Sign in to share with the community.";document.getElementById("top-auth").textContent=currentUser?"Log out":"Sign in";document.getElementById("side-auth").textContent=currentUser?"Log out":"Sign in"}
+function message(id,value){document.getElementById(id).textContent=value}
+function setSubmitting(el,on,label){const b=el.querySelector('button[type="submit"]');b.disabled=on;b.textContent=on?"Please wait…":label}
+async function loadCurrentUser(){if(getToken()){try{currentUser=(await api("/api/auth/me")).user}catch{clearToken();currentUser=null}}updateUserUI();await loadPosts()}
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(loginForm));message("login-message","");setSubmitting(loginForm,true,"Sign in");try{const d=await api("/api/auth/login",{method:"POST",body:JSON.stringify(values)});setToken(d.token);currentUser=d.user;updateUserUI();authDialog.close();loginForm.reset();await loadPosts()}catch(err){message("login-message",err.message)}finally{setSubmitting(loginForm,false,"Sign in")}});
+registerForm.addEventListener("submit",async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(registerForm));message("register-message","");setSubmitting(registerForm,true,"Create my account");try{const d=await api("/api/auth/register",{method:"POST",body:JSON.stringify(values)});setToken(d.token);currentUser=d.user;updateUserUI();authDialog.close();registerForm.reset();await loadPosts()}catch(err){message("register-message",err.message)}finally{setSubmitting(registerForm,false,"Create my account")}});
+document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authMode)));document.getElementById("auth-close").addEventListener("click",()=>authDialog.close());
+async function handleAuthButton(){if(!currentUser){showAuth("login");return}try{await api("/api/auth/logout",{method:"POST",body:"{}"})}catch{}clearToken();currentUser=null;updateUserUI();await loadPosts()}
+document.getElementById("top-auth").addEventListener("click",handleAuthButton);document.getElementById("side-auth").addEventListener("click",handleAuthButton);
+function openComposer(){if(!currentUser){showAuth("login");return}dialog.showModal();postText.focus()}
 ["hero-create","side-create","composer-open","composer-send","mobile-create"].forEach(id=>document.getElementById(id)?.addEventListener("click",openComposer));
-form.addEventListener("submit",event=>{
-  event.preventDefault();if(!currentUser){dialog.close();showAuth("login");return}
-  const value=postText.value.trim();if(!value)return;
-  const article=document.createElement("article");article.className="post card";
-  const head=document.createElement("div");head.className="post-head";
-  const avatar=document.createElement("div");avatar.className="avatar avatar-me";avatar.textContent=currentUser.displayName.charAt(0).toUpperCase();
-  const author=document.createElement("div");author.className="post-author";
-  const name=document.createElement("strong");name.textContent=currentUser.displayName;
-  const handle=document.createElement("small");handle.textContent="@"+currentUser.username+" · just now";
-  author.append(name,handle);head.append(avatar,author);
-  const copy=document.createElement("p");copy.className="post-copy";copy.textContent=value;
-  const stats=document.createElement("div");stats.className="post-stats";stats.textContent="Be the first to react";
-  const actions=document.createElement("div");actions.className="post-actions";
-  [["♡ Like","like-button"],["▢ Comment","comment-button"],["↗ Share","share-button"]].forEach(([label,cls])=>{const b=document.createElement("button");b.className=cls;b.textContent=label;actions.append(b)});
-  article.append(head,copy,stats,actions);feed.prepend(article);postText.value="";dialog.close();wirePost(article);
-});
-function wirePost(root){
- root.querySelector(".like-button")?.addEventListener("click",e=>{const b=e.currentTarget;b.classList.toggle("liked");b.innerHTML=b.classList.contains("liked")?"♥ <span>Liked</span>":"♡ <span>Like</span>"});
- root.querySelector(".comment-button")?.addEventListener("click",()=>alert("Comments are coming in a later TIKBOOK update."));
- root.querySelector(".share-button")?.addEventListener("click",()=>{if(navigator.share)navigator.share({title:"TIKBOOK",text:"Join the conversation on TIKBOOK"}).catch(()=>{});else alert("Sharing will be enabled in a later update.")});
-}
-document.querySelectorAll(".post").forEach(wirePost);
-document.querySelectorAll(".follow-button").forEach(button=>button.addEventListener("click",()=>{if(!currentUser){showAuth("login");return}const active=button.classList.toggle("following");button.textContent=active?"Following":"Follow"}));
-document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
- const view=button.dataset.view;document.querySelectorAll("[data-view]").forEach(item=>item.classList.toggle("active",item.dataset.view===view));
- const labels={home:["Good to see you.","Discover ideas, creators and stories worth sharing."],discover:["Discover creators.","Find people and ideas that inspire you."],following:["Your community.","Catch up with the creators you follow."],notifications:["Notifications.","Your updates will appear here."],profile:currentUser?["Your profile.", "Signed in as @"+currentUser.username+". Profile editing is coming next."]:["Your profile.","Sign in to access your creator profile."]};
- document.getElementById("page-title").textContent=labels[view][0];document.getElementById("page-subtitle").textContent=labels[view][1];
- if(view==="profile"&&!currentUser)showAuth("login");
-}));
-document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(item=>item.classList.remove("active"));button.classList.add("active");document.getElementById("feed-heading").textContent=button.dataset.feed==="latest"?"Latest posts":"For you"}));
-document.getElementById("search").addEventListener("keydown",event=>{if(event.key==="Enter"&&event.currentTarget.value.trim())alert("Creator and post search will be added in a later TIKBOOK update.")});
+form.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){dialog.close();showAuth("login");return}const body=postText.value.trim();if(!body)return;const b=form.querySelector('button[type="submit"]');b.disabled=true;b.textContent="Publishing…";try{await api("/api/posts",{method:"POST",body:JSON.stringify({body})});postText.value="";dialog.close();await loadPosts()}catch(err){alert(err.message)}finally{b.disabled=false;b.textContent="Publish post"}});
+function addText(parent,tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value??"";parent.append(el);return el}
+function renderPost(p){const article=document.createElement("article");article.className="post card";article.dataset.postId=p.id;const head=document.createElement("div");head.className="post-head";const avatar=addText(head,"div","avatar avatar-me",(p.display_name||"?").charAt(0).toUpperCase());const author=document.createElement("div");author.className="post-author";const name=addText(author,"strong","",p.display_name+(p.is_verified?" ✓":""));addText(author,"small","","@"+p.username+" · "+new Date(p.created_at.replace(" ","T")+"Z").toLocaleString());head.append(author);article.append(head);addText(article,"p","post-copy",p.body);if(p.media_key){const media=p.media_type==="video"?document.createElement("video"):document.createElement("img");media.src=p.media_key;if(p.media_type==="video")media.controls=true;else media.alt="Post image";media.style.maxWidth="100%";media.style.borderRadius="10px";article.append(media)}const stats=addText(article,"div","post-stats",p.like_count+" likes · "+p.comment_count+" comments");const actions=document.createElement("div");actions.className="post-actions";const like=addText(actions,"button","like-button",p.liked?"♥ Liked":"♡ Like");if(p.liked)like.classList.add("liked");const comment=addText(actions,"button","comment-button","▢ Comment");const share=addText(actions,"button","share-button","↗ Share");article.append(actions);
+like.addEventListener("click",async()=>{if(!currentUser){showAuth("login");return}like.disabled=true;try{const d=await api("/api/posts/"+p.id+"/like",{method:"POST",body:"{}"});p.liked=d.liked;p.like_count=d.likeCount;like.textContent=p.liked?"♥ Liked":"♡ Like";like.classList.toggle("liked",p.liked);stats.textContent=p.like_count+" likes · "+p.comment_count+" comments"}catch(err){alert(err.message)}finally{like.disabled=false}});
+comment.addEventListener("click",async()=>{if(!currentUser){showAuth("login");return}const body=prompt("Write your comment (up to 1,000 characters):");if(!body?.trim())return;comment.disabled=true;try{await api("/api/posts/"+p.id+"/comments",{method:"POST",body:JSON.stringify({body})});p.comment_count++;stats.textContent=p.like_count+" likes · "+p.comment_count+" comments";alert("Comment published.")}catch(err){alert(err.message)}finally{comment.disabled=false}});
+share.addEventListener("click",async()=>{const shareData={title:"TIKBOOK",text:p.body,url:location.origin};try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(shareData.url);alert("TIKBOOK link copied.")}}catch{}});
+return article}
+async function loadPosts(){feed.replaceChildren();const loading=addText(feed,"p","muted","Loading posts…");try{const d=await api("/api/posts");loading.remove();if(!d.posts.length){addText(feed,"div","card empty-feed","No posts yet. Be the first to share something with TIKBOOK!");return}d.posts.forEach(p=>feed.append(renderPost(p)))}catch(err){loading.textContent="Could not load posts: "+err.message}}
+function openProfileEditor(){if(!currentUser){showAuth("login");return}const displayName=prompt("Edit display name:",currentUser.displayName);if(displayName===null)return;const bio=prompt("Write a short bio (up to 160 characters):",currentUser.bio||"");if(bio===null)return;api("/api/profile",{method:"PATCH",body:JSON.stringify({displayName,bio})}).then(d=>{currentUser=d.user;updateUserUI();alert("Profile updated.")}).catch(e=>alert(e.message))}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));const labels={home:["Your TIKBOOK feed","Posts shared by the community."],discover:["Discover creators","Search and discovery are being connected next."],following:["Following","Your followed creators' posts will appear here when following is enabled."],notifications:["Notifications","Your account notifications will appear here as they are built."],profile:currentUser?["Your profile","@"+currentUser.username+" · "+(currentUser.bio||"Add a bio to introduce yourself.")]:["Your profile","Sign in to access your profile."]};document.getElementById("page-title").textContent=labels[view][0];document.getElementById("page-subtitle").textContent=labels[view][1];if(view==="profile"&&currentUser){let edit=document.getElementById("edit-profile");if(!edit){edit=document.createElement("button");edit.id="edit-profile";edit.className="primary-button";edit.textContent="Edit profile";document.querySelector(".welcome-row").append(edit);edit.addEventListener("click",openProfileEditor)}}else document.getElementById("edit-profile")?.remove();if(view==="profile"&&!currentUser)showAuth("login")}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById("feed-heading").textContent=b.dataset.feed==="latest"?"Latest posts":"For you";loadPosts()}));
+document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.currentTarget.value.trim())alert("Search is the next feature to connect. Your query: "+e.currentTarget.value.trim())});
+document.querySelector(".icon-button")?.addEventListener("click",()=>alert("Direct messaging is scheduled for the messaging build stage."));
+document.querySelectorAll(".story").forEach(b=>b.addEventListener("click",()=>alert("Stories will be enabled in the stories build stage.")));
 loadCurrentUser();
