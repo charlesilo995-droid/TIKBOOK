@@ -368,6 +368,20 @@ export default {
     return json({ok:true,creators:users.results||[],posts:posts.results||[]},200,corsHeaders);
    }
    const pathParts=path.split("/").filter(Boolean);
+   if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===5&&pathParts[3]==="connections"&&request.method==="GET"){
+    const target=await env.DB.prepare("SELECT id,account_visibility FROM users WHERE username=? COLLATE NOCASE").bind(pathParts[2]).first();
+    if(!target)return json({ok:false,error:"Creator not found"},404,corsHeaders);
+    const viewer=await authenticatedUser(request,env),isOwner=!!viewer&&viewer.id===target.id;
+    const blocked=viewer&&!isOwner?await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,target.id,target.id,viewer.id).first():null;
+    if(blocked)return json({ok:false,error:"This connection list is unavailable"},404,corsHeaders);
+    const followsTarget=viewer?await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,target.id).first():null;
+    if(target.account_visibility==="only_me"&&!isOwner||target.account_visibility==="private"&&!isOwner&&!followsTarget)return json({ok:false,error:"Follow this private account to view its connections"},403,corsHeaders);
+    const kind=new URL(request.url).searchParams.get("type")==="following"?"following":"followers";
+    const q=(new URL(request.url).searchParams.get("q")||"").trim().slice(0,60),pattern="%"+q+"%";
+    const sql=kind==="followers"?"SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,EXISTS(SELECT 1 FROM follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) AS followed FROM follows f JOIN users u ON u.id=f.follower_id WHERE f.followed_id=? AND (u.username LIKE ? OR u.display_name LIKE ?) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) ORDER BY f.created_at DESC LIMIT 50":"SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,EXISTS(SELECT 1 FROM follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) AS followed FROM follows f JOIN users u ON u.id=f.followed_id WHERE f.follower_id=? AND (u.username LIKE ? OR u.display_name LIKE ?) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) ORDER BY f.created_at DESC LIMIT 50";
+    const rows=await env.DB.prepare(sql).bind(viewer?.id||"",target.id,pattern,pattern,viewer?.id||"",viewer?.id||"").all();
+    return json({ok:true,type:kind,connections:rows.results||[]},200,corsHeaders);
+   }
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===3&&request.method==="GET"){
     const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
