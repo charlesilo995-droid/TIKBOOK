@@ -41,26 +41,47 @@ async function renderDiscover(){
 async function renderReels(){setPage("TIKBOOK Reels","Watch short videos from creators. Scroll to explore.");feed.replaceChildren(el("p","muted","Loading reels…"));try{const d=await api("/api/reels");feed.replaceChildren();if(!d.reels.length){feed.append(el("div","card empty-feed","No reels yet. Creators can publish a video using an HTTPS video link in Create post."));return}const list=el("div","reels-list");d.reels.forEach(p=>{const card=el("article","reel-card"),video=el("video","reel-video");video.src=p.media_key;video.controls=true;video.playsInline=true;video.loop=true;video.preload="metadata";video.muted=true;const caption=el("div","reel-caption");caption.append(el("strong","",p.display_name+" · @"+p.username),el("p","",p.body||""));card.append(video,caption);list.append(card)});feed.append(list)}catch(x){feed.replaceChildren(el("p","muted",x.message))}}
 async function renderProfile(){
  if(!currentUser){setPage("Your profile","Sign in to build your creator identity.");feed.replaceChildren();const box=el("section","profile-guest card");box.append(el("div","profile-guest-icon","◎"),el("h2","","Your creator space"),el("p","muted","Create an account to share videos, follow creators and build your audience."));const b=el("button","primary-button","Sign in or join");b.addEventListener("click",()=>showAuth());box.append(b);feed.append(box);return}
- setPage("Profile","Your creator identity, posts and account controls.");
+ setPage("Profile","Your creator page and community activity.");
  feed.replaceChildren(el("p","muted","Loading your profile…"));
  try{
   const d=await api("/api/users/"+encodeURIComponent(currentUser.username));feed.replaceChildren();
-  const p=d.profile,hero=el("section","profile-hero card"),cover=el("div","profile-cover"),body=el("div","profile-hero-body"),av=el("div","avatar avatar-me creator-large");
-  const coverWord=el("div","profile-cover-word","TIKBOOK");cover.append(coverWord);
-  setAvatar(av,{displayName:p.display_name,avatarKey:p.avatar_key});
-  const identity=el("div","profile-identity");identity.append(el("h2","",""+p.display_name+(p.is_verified?" ✓":"")),el("p","muted","@"+p.username),el("p","profile-bio",p.bio||"Tell the world what you create."));
-  const stats=el("div","profile-stats");[[p.post_count,"Posts"],[p.followers,"Followers"],[p.following,"Following"]].forEach(([count,label])=>{const stat=el("div","profile-stat");stat.append(el("strong","",String(count)),el("small","",label));stats.append(stat)});
-  const edit=el("button","profile-edit-button","✎  Edit profile");edit.addEventListener("click",editProfile);
-  body.append(av,identity,edit);hero.append(cover,body,stats);feed.append(hero);
-  const tabs=el("div","profile-content-tabs");tabs.append(el("span","profile-tab-active","▦  Posts"),el("span","","♡  Liked"));feed.append(tabs);
-  const posts=el("div","profile-post-grid");
-  if(!(d.posts||[]).length)posts.append(el("div","profile-empty card","Your posts will appear here. Share your first photo or video."));
-  (d.posts||[]).forEach(x=>posts.append(postCard({...x,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified})));
-  feed.append(posts);
-  const menu=el("section","profile-menu card");menu.append(el("h2","profile-menu-title","ACCOUNT & TOOLS"));
-  const items=[["Saved posts","Bookmarks and collections","bookmarks"],["Sound library","Your available creator audio","sounds"],["Following","Creators you follow","following"],["Notifications","Your account activity","notifications"],["Settings & privacy","Manage your TIKBOOK experience","settings"]];
-  items.forEach(([name,desc,target])=>{const b=el("button","profile-menu-item"),info=el("span","profile-menu-info");info.append(el("strong","",name),el("small","",desc));b.append(info,el("span","profile-menu-arrow","›"));b.addEventListener("click",()=>renderView(target));menu.append(b)});
-  const logout=el("button","profile-menu-item profile-logout");logout.append(el("strong","","Log out"),el("span","profile-menu-arrow","›"));logout.addEventListener("click",authButton);menu.append(logout);feed.append(menu);
+  const p=d.profile,wrap=el("section","tiktok-profile");
+  const avatar=el("div","avatar avatar-me tiktok-profile-avatar");setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
+  const name=el("h2","tiktok-profile-name",p.display_name+(p.is_verified?" ✓":""));
+  const handle=el("p","tiktok-profile-handle","@"+p.username);
+  const stats=el("div","tiktok-profile-stats");
+  [[p.following,"Following"],[p.followers,"Followers"],[p.total_likes||0,"Likes"]].forEach(([n,label])=>{const item=el("div","tiktok-profile-stat");item.append(el("strong","",String(n)),el("small","",label));stats.append(item)});
+  const actions=el("div","tiktok-profile-actions");
+  const edit=el("button","tiktok-profile-edit","Edit profile");edit.addEventListener("click",editProfile);actions.append(edit);
+  const bio=el("p","tiktok-profile-bio",p.bio||"Add a bio to tell people what you create.");
+  const link=el("p","tiktok-profile-link","✦  Creator on this platform");
+  const top=el("div","tiktok-profile-top");top.append(avatar,name,handle,stats,actions,bio,link);wrap.append(top);
+  const tabs=el("div","tiktok-profile-tabs");
+  const grid=el("div","tiktok-profile-grid");
+  const tabData=[["posts","▦","Posts",d.posts||[]],["reposts","↻","Reposts",d.repostedPosts||[]],["liked","♡","Liked",d.likedPosts||[]],["favorites","▣","Favorites",d.savedPosts||[]]];
+  let active="posts";
+  const showTab=key=>{
+   active=key;tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.profileTab===key));
+   grid.replaceChildren();
+   const selected=tabData.find(x=>x[0]===key)?.[3]||[];
+   if(!selected.length){const empty=el("div","tiktok-profile-empty");empty.append(el("div","tiktok-empty-icon",key==="liked"?"♡":key==="favorites"?"▣":"▦"),el("strong","",key==="posts"?"No posts yet":key==="reposts"?"No reposts yet":key==="liked"?"No liked posts yet":"No favorites yet"),el("small","",key==="posts"?"Share your first photo or video to fill your profile.":"Your "+(key==="liked"?"liked":key==="favorites"?"saved":"reposted")+" posts will appear here."));grid.append(empty);return}
+   selected.forEach(post=>{
+    const tile=el("button","tiktok-post-tile");tile.type="button";
+    if(post.media_key&&post.media_type==="image"){const img=el("img","tiktok-tile-media");img.src=post.media_key;img.alt="Post media";tile.append(img)}
+    else if(post.media_key&&post.media_type==="video"){const video=el("video","tiktok-tile-media");video.src=post.media_key;video.muted=true;video.playsInline=true;video.preload="metadata";tile.append(video)}
+    else{const text=el("span","tiktok-tile-text",post.body||"A creator post");tile.append(text)}
+    const overlay=el("span","tiktok-tile-overlay");overlay.append(el("span","","▶ "+(post.media_type==="video"?"Video":"Post")),el("strong","","♥ "+String(post.like_count||0)));tile.append(overlay);
+    tile.addEventListener("click",()=>{const dlg=el("dialog","post-dialog tiktok-post-dialog");const close=el("button","close-dialog","×");close.addEventListener("click",()=>dlg.close());dlg.append(close,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal()});
+    grid.append(tile)
+   })
+  };
+  tabData.forEach(([key,icon,label])=>{const b=el("button","tiktok-profile-tab");b.dataset.profileTab=key;b.append(el("span","",icon),el("small","",label));b.addEventListener("click",()=>showTab(key));tabs.append(b)});
+  wrap.append(tabs,grid);
+  const menu=el("section","profile-menu card");menu.append(el("h2","profile-menu-title","CREATOR TOOLS & ACCOUNT"));
+  const items=[["Saved posts","Manage your favorite posts","bookmarks"],["Sound library","Your available creator audio","sounds"],["Following","Creators you follow","following"],["Notifications","Your account activity","notifications"],["Settings & privacy","Manage your platform experience","settings"]];
+  items.forEach(([label,desc,target])=>{const b=el("button","profile-menu-item"),info=el("span","profile-menu-info");info.append(el("strong","",label),el("small","",desc));b.append(info,el("span","profile-menu-arrow","›"));b.addEventListener("click",()=>renderView(target));menu.append(b)});
+  const logout=el("button","profile-menu-item profile-logout");logout.append(el("strong","","Log out"),el("span","profile-menu-arrow","›"));logout.addEventListener("click",authButton);menu.append(logout);
+  feed.append(wrap,menu);showTab("posts");
  }catch(x){feed.replaceChildren(el("p","muted",x.message))}
 }
 async function renderInbox(){
