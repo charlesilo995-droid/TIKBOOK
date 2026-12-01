@@ -213,6 +213,19 @@ export default {
     const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id=?").bind(user.id).first();
     return json({ok:true,user:publicUser(updated)},200,corsHeaders);
    }
+   const pinRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/pin$/i);
+   if(pinRoute&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to pin posts"},401,corsHeaders);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS pinned_posts (user_id TEXT NOT NULL,post_id TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,post_id))").run();
+    const post=await env.DB.prepare("SELECT id,user_id FROM posts WHERE id=? AND visibility='public'").bind(pinRoute[1]).first();
+    if(!post||post.user_id!==user.id)return json({ok:false,error:"You can only pin your own public posts"},403,corsHeaders);
+    const prior=await env.DB.prepare("SELECT 1 AS yes FROM pinned_posts WHERE user_id=? AND post_id=?").bind(user.id,post.id).first();
+    if(prior){await env.DB.prepare("DELETE FROM pinned_posts WHERE user_id=? AND post_id=?").bind(user.id,post.id).run();return json({ok:true,pinned:false},200,corsHeaders)}
+    const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM pinned_posts WHERE user_id=?").bind(user.id).first();
+    if((count?.count||0)>=3)return json({ok:false,error:"You can pin up to 3 posts. Unpin one before adding another."},409,corsHeaders);
+    await env.DB.prepare("INSERT INTO pinned_posts(user_id,post_id) VALUES(?,?)").bind(user.id,post.id).run();
+    return json({ok:true,pinned:true},200,corsHeaders);
+   }
    const viewRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/view$/i);
    if(viewRoute&&request.method==="POST"){
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
@@ -258,7 +271,9 @@ export default {
     if(profile.account_visibility==="only_me"&&!isOwner)return json({ok:false,error:"This account is private"},404,corsHeaders);
     if(profile.account_visibility==="private"&&!isOwner&&!followsProfile)return json({ok:true,profile:{id:profile.id,username:profile.username,display_name:profile.display_name,avatar_key:profile.avatar_key,is_verified:profile.is_verified,account_visibility:"private",followers:profile.followers,following:profile.following,post_count:0,followed:false,total_likes:0},posts:[],likedPosts:[],savedPosts:[],repostedPosts:[]},200,corsHeaders);
     const postSelect="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
-    const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS pinned_posts (user_id TEXT NOT NULL,post_id TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,post_id))").run();
+    const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY EXISTS(SELECT 1 FROM pinned_posts pp WHERE pp.post_id=p.id AND pp.user_id=p.user_id) DESC,(SELECT pp.created_at FROM pinned_posts pp WHERE pp.post_id=p.id AND pp.user_id=p.user_id) DESC,p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
+    for(const post of (posts.results||[])){post.is_pinned=!!(await env.DB.prepare("SELECT 1 FROM pinned_posts WHERE user_id=? AND post_id=?").bind(profile.id,post.id).first());}
     let likedPosts=[],savedPosts=[],repostedPosts=[];
     if(viewer&&viewer.id===profile.id){
       likedPosts=(await env.DB.prepare(postSelect+"JOIN likes mine ON mine.post_id=p.id WHERE mine.user_id=? AND p.visibility='public' ORDER BY mine.created_at DESC LIMIT 60").bind(viewer.id,viewer.id,viewer.id).all()).results||[];
