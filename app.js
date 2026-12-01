@@ -915,6 +915,29 @@ async function renderCreatorProgramAdmin(){
   feed.replaceChildren(wrap);
  }catch(e){feed.replaceChildren(el("div","card empty-feed",e.message))}
 }
+async function renderFounderContentManager(){
+ if(!currentUser||String(currentUser.username||"").toLowerCase()!=="biberkiller"){setPage("Access restricted","Founder tools are private.");feed.replaceChildren(el("div","card empty-feed","You do not have permission to manage founder content."));return}
+ setPage("Founder Content Manager","Prepare featured placements and platform announcements. Everything stays private until a future publishing release.");
+ feed.replaceChildren(el("p","muted","Loading your content drafts…"));
+ try{
+  const data=await api("/api/admin/founder-content"),wrap=el("div","founder-content-manager");
+  const intro=el("section","card founder-content-intro");intro.append(el("span","founder-kicker","PRIVATE OWNER WORKSPACE"),el("h2","","Shape what the community sees"),el("p","","Choose your own public posts for a future featured section, and prepare announcements for review. Saving here does not publish anything to the public feed."));wrap.append(intro);
+  const feature=el("section","card founder-content-panel");feature.append(el("h2","","Featured post drafts"),el("p","muted","Select one of your public posts to prepare a featured placement."));
+  const featureForm=el("form","founder-content-form"),select=el("select","founder-content-select");select.name="postId";select.required=true;
+  const placeholder=el("option","","Choose one of your public posts");placeholder.value="";select.append(placeholder);
+  (data.posts||[]).forEach(p=>{const option=el("option","",(p.body||"Media post").slice(0,90)+" · "+new Date(String(p.created_at||"").replace(" ","T")+"Z").toLocaleDateString());option.value=p.id;select.append(option)});
+  const add=el("button","primary-button","Save featured draft");add.type="submit";featureForm.append(select,add);featureForm.addEventListener("submit",async e=>{e.preventDefault();if(!select.value)return;add.disabled=true;try{const result=await api("/api/admin/founder-content",{method:"POST",body:JSON.stringify({kind:"featured_post",postId:select.value})});alert(result.message);await renderFounderContentManager()}catch(err){alert(err.message);add.disabled=false}});feature.append(featureForm);wrap.append(feature);
+  const announcement=el("section","card founder-content-panel");announcement.append(el("h2","","Platform announcement draft"),el("p","muted","Write a message for a future TIKBOOK announcement area. It will not be sent or displayed publicly."));
+  const form=el("form","founder-content-form"),title=el("input","founder-content-input"),body=el("textarea","founder-content-textarea"),save=el("button","primary-button","Save announcement draft");title.placeholder="Announcement title";title.maxLength=100;title.required=true;body.placeholder="Write your announcement…";body.maxLength=2000;body.required=true;save.type="submit";form.append(title,body,save);form.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;try{const result=await api("/api/admin/founder-content",{method:"POST",body:JSON.stringify({kind:"announcement",title:title.value,body:body.value})});alert(result.message);await renderFounderContentManager()}catch(err){alert(err.message);save.disabled=false}});announcement.append(form);wrap.append(announcement);
+  const saved=el("section","founder-content-saved");saved.append(el("h2","","Saved private drafts"));
+  if(!data.items?.length)saved.append(el("div","card empty-feed","No founder content drafts yet."));
+  (data.items||[]).forEach(item=>{const card=el("article","card founder-content-item"),head=el("div","founder-content-item-head");head.append(el("span","founder-content-type",item.kind==="featured_post"?"FEATURED POST":"ANNOUNCEMENT"),el("span","founder-content-status","PRIVATE DRAFT"));card.append(head);
+   if(item.kind==="announcement"){card.append(el("strong","",item.title),el("p","",item.body))}else{const post=(data.posts||[]).find(p=>p.id===item.post_id);card.append(el("strong","",post?.body||"Selected post"),el("small","muted","Post ID: "+item.post_id))}
+   const remove=el("button","founder-draft-remove","Remove draft");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("Remove this private draft?"))return;remove.disabled=true;try{await api("/api/admin/founder-content",{method:"DELETE",body:JSON.stringify({id:item.id})});await renderFounderContentManager()}catch(err){alert(err.message);remove.disabled=false}});card.append(remove);saved.append(card)
+  });wrap.append(saved);
+  const back=el("button","market-button","← Back to Founder Dashboard");back.type="button";back.addEventListener("click",renderFounderDashboard);wrap.append(back);feed.replaceChildren(wrap);
+ }catch(err){feed.replaceChildren(el("div","card empty-feed",err.message));const retry=el("button","primary-button","Try again");retry.addEventListener("click",renderFounderContentManager);feed.append(retry)}
+}
 async function renderFounderDashboard(){
  if(!currentUser||String(currentUser.username||"").toLowerCase()!=="biberkiller"){setPage("Access restricted","This private dashboard is available only to the TIKBOOK owner account.");feed.replaceChildren(el("div","card empty-feed","You do not have permission to view this page."));return}
  setPage("Founder Launch Dashboard","Private tools for introducing TIKBOOK to new creators.");
@@ -922,8 +945,8 @@ async function renderFounderDashboard(){
  try{
   const d=await api("/api/creator/analytics"),t=d.totals||{},wrap=el("div","analytics-wrap");
   const hero=el("section","card founder-hero");hero.append(el("span","founder-kicker","TIKBOOK · OWNER CONSOLE"),el("h2","","Launch your community"),el("p","","Feature your official posts, share the app and follow real audience activity. Preview figures below are examples only; they never change public post counts."));wrap.append(hero);
-  const actions=el("div","founder-actions"),share=el("button","primary-button","Copy TIKBOOK app link"),profile=el("button","market-button","Open my public profile");
-  share.type=profile.type="button";share.addEventListener("click",async()=>{const link=location.origin+"/?ref=biberkiller";try{await navigator.clipboard.writeText(link);share.textContent="Link copied!";}catch{prompt("Copy your TIKBOOK launch link:",link)}});profile.addEventListener("click",()=>renderView("profile"));actions.append(share,profile);wrap.append(actions);
+  const actions=el("div","founder-actions"),share=el("button","primary-button","Copy TIKBOOK app link"),profile=el("button","market-button","Open my public profile"),manage=el("button","market-button","Manage featured content");
+  share.type=profile.type=manage.type="button";manage.addEventListener("click",renderFounderContentManager);share.addEventListener("click",async()=>{const link=location.origin+"/?ref=biberkiller";try{await navigator.clipboard.writeText(link);share.textContent="Link copied!";}catch{prompt("Copy your TIKBOOK launch link:",link)}});profile.addEventListener("click",()=>renderView("profile"));actions.append(share,profile,manage);wrap.append(actions);
   const grid=el("div","analytics-grid");const metric=(label,value,sub)=>{const c=el("div","card analytics-metric");c.append(el("small","",label),el("strong","",Number(value||0).toLocaleString()),el("span","",sub));grid.append(c)};
   metric("Real post views",t.views,"Counted TIKBOOK views");metric("Real likes",t.likes,"People who liked your posts");metric("Real shares",t.shares,"Actual reposts");metric("Real comments",t.comments,"Community responses");metric("Followers",d.followers,"Current followers");metric("Views · last 7 days",d.views_last_7_days,"Recent activity");wrap.append(el("h2","analytics-section-title","Your real performance"),grid);
   const topSection=el("section","founder-top-content"),topHead=el("div","founder-section-head");topHead.append(el("h2","","Top-performing posts"),el("span","","REAL RESULTS"));topSection.append(topHead);
