@@ -181,3 +181,39 @@ dialog::backdrop{background:#25213b70;backdrop-filter:blur(5px)}
 .chat-compose{background:#fff;border-color:#ecebf2}
 .settings-info strong{color:#333149}
 @media(max-width:760px){.topbar{background:#ffffffed}.welcome-row h1{font-size:26px}.content-grid{padding-top:23px}.mobile-nav{padding-bottom:env(safe-area-inset-bottom)}}
+
+/* Creator profile layout inspired by short-video creator platforms */
+.tiktok-profile{background:#fff;border:1px solid #e9e8f1;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px #34304b0a}
+.tiktok-profile-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 18px 24px}
+.tiktok-profile-avatar{width:104px;height:104px;border:3px solid #fff;box-shadow:0 5px 22px #30204b20;margin-bottom:12px;font-size:32px}
+.tiktok-profile-name{font:800 23px/1.2 "Plus Jakarta Sans",sans-serif;color:#29283e;margin:0 0 5px;letter-spacing:-.7px}
+.tiktok-profile-handle{font-size:13px;color:#77778d;margin:0 0 18px}
+.tiktok-profile-stats{display:flex;align-items:center;justify-content:center;margin:0 auto 17px;max-width:430px;width:100%}
+.tiktok-profile-stat{flex:1;display:grid;gap:4px;padding:0 13px;border-right:1px solid #eeeef4}
+.tiktok-profile-stat:last-child{border-right:0}
+.tiktok-profile-stat strong{font:800 18px "Plus Jakarta Sans",sans-serif;color:#28273c}
+.tiktok-profile-stat small{font-size:11px;color:#77778d;font-weight:600}
+.tiktok-profile-actions{display:flex;justify-content:center;width:min(100%,330px);margin:0 auto 17px}
+.tiktok-profile-edit{width:100%;border:0;border-radius:8px;padding:11px 20px;background:#f0edf8;color:#53466f;font-size:13px;font-weight:800}
+.tiktok-profile-edit:hover{background:#e8e0f8}
+.tiktok-profile-bio{max-width:460px;color:#45445b;font-size:13px;line-height:1.65;margin:0 auto 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tiktok-profile-link{margin:0;color:#7954b7;font-size:11px;font-weight:700}
+.tiktok-profile-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #eeeef4;border-bottom:1px solid #eeeef4}
+.tiktok-profile-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:55px;background:#fff;border:0;color:#85849a}
+.tiktok-profile-tab span{font-size:19px}.tiktok-profile-tab small{font-size:11px;font-weight:800}
+.tiktok-profile-tab.active{color:#29283e}
+.tiktok-profile-tab.active:after{content:"";position:absolute;bottom:0;left:18%;right:18%;height:3px;border-radius:4px;background:var(--grad)}
+.tiktok-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#f0eff5;min-height:170px}
+.tiktok-post-tile{position:relative;aspect-ratio:3/4;min-width:0;overflow:hidden;border:0;padding:0;background:linear-gradient(145deg,#f0eafa,#e7e9f8);cursor:pointer}
+.tiktok-tile-media{width:100%;height:100%;display:block;object-fit:cover;background:#e8e6f0}
+.tiktok-tile-text{height:100%;display:grid;place-items:center;padding:12px;color:#51476b;font-size:13px;font-weight:800;line-height:1.5;background:linear-gradient(145deg,#fceaf2,#eae8ff)}
+.tiktok-tile-overlay{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;padding:20px 8px 8px;color:#fff;font-size:10px;font-weight:700;background:linear-gradient(transparent,#171322a8);text-shadow:0 1px 3px #0008}
+.tiktok-tile-overlay strong{font-size:11px}
+.tiktok-post-tile:active{transform:scale(.985)}
+.tiktok-profile-empty{grid-column:1/-1;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#fff;color:#77778d;text-align:center;padding:25px}
+.tiktok-empty-icon{width:55px;height:55px;border:1px solid #dedce8;border-radius:50%;display:grid;place-items:center;font-size:27px;color:#89869a}
+.tiktok-profile-empty strong{font-size:14px;color:#444258}
+.tiktok-profile-empty small{font-size:11px;max-width:250px;line-height:1.5}
+.tiktok-post-dialog{width:min(650px,calc(100% - 24px));max-height:90vh;overflow:auto;padding:38px 14px 14px}
+.tiktok-post-dialog>.close-dialog{position:absolute;right:12px;top:8px;border:0;background:#f2f0f7;color:#555;border-radius:50%;width:28px;height:28px;font-size:20px}
+@media(max-width:600px){.tiktok-profile{border-radius:14px}.tiktok-profile-top{padding:23px 12px 20px}.tiktok-profile-avatar{width:92px;height:92px}.tiktok-profile-name{font-size:21px}.tiktok-profile-stat{padding:0 7px}.tiktok-profile-stat strong{font-size:16px}.tiktok-profile-stat small{font-size:10px}.tiktok-profile-tab{min-height:51px;gap:5px}.tiktok-profile-tab span{font-size:17px}.tiktok-profile-tab small{font-size:10px}.tiktok-profile-grid{gap:2px}}
