@@ -200,7 +200,7 @@ async function renderProfile(){
   const p=d.profile;feed.replaceChildren();const wrap=el("section","tiktok-profile");const profileTools=el("div","profile-tools-bar"),toolsLabel=el("strong","","Your creator menu"),menuButton=el("button","profile-menu-trigger","☰");menuButton.type="button";menuButton.setAttribute("aria-label","Open profile menu");menuButton.addEventListener("click",openProfileMenu);profileTools.append(toolsLabel,menuButton);wrap.append(profileTools);
   const cover=el("div","tiktok-profile-cover");if(p.cover_url){cover.style.backgroundImage="linear-gradient(180deg,#0001,#0005),url("+JSON.stringify(p.cover_url)+")"}wrap.append(cover);
   const avatar=el("div","avatar avatar-me tiktok-profile-avatar");setAvatar(avatar,{displayName:p.display_name,avatarKey:p.avatar_key});
-  const name=el("h2","tiktok-profile-name",p.display_name+(p.is_verified?" ✓":""));
+  const name=el("h2","tiktok-profile-name",p.display_name);if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
   const handle=el("p","tiktok-profile-handle","@"+p.username);
   const stats=el("div","tiktok-profile-stats");
   [[p.following,"Following"],[p.followers,"Followers"],[p.total_likes||0,"Likes"]].forEach(([n,label])=>{const item=el("div","tiktok-profile-stat");item.append(el("strong","",String(n??0)),el("small","",label));stats.append(item)});
