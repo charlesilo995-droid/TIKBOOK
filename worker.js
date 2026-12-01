@@ -532,6 +532,13 @@ export default {
     const ageDays=Math.max(0,Math.floor((Date.now()-new Date(user.created_at).getTime())/86400000));
     return json({ok:true,program:config,metrics:{followers:followers?.count||0,views30Days:recent?.count||0,publicPosts:totals?.posts||0,accountAgeDays:ageDays,verified:Boolean(user.is_verified)},draft:true},200,corsHeaders);
    }
+   if(path==="/api/admin/creator-review"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const totals=await env.DB.prepare("SELECT COUNT(*) AS qualified_views,COUNT(DISTINCT p.user_id) AS creators,COUNT(DISTINCT p.id) AS posts FROM post_views v JOIN posts p ON p.id=v.post_id WHERE v.eligible=1 AND v.created_at>=datetime('now','-30 days') AND p.visibility='public'").first();
+    const creators=await env.DB.prepare("SELECT u.username,COUNT(*) AS qualified_views,COUNT(DISTINCT p.id) AS public_posts,MAX(v.created_at) AS last_qualified_view FROM post_views v JOIN posts p ON p.id=v.post_id JOIN users u ON u.id=p.user_id WHERE v.eligible=1 AND v.created_at>=datetime('now','-30 days') AND p.visibility='public' GROUP BY p.user_id,u.username ORDER BY qualified_views DESC LIMIT 20").all();
+    const configRow=await env.DB.prepare("SELECT config_json,updated_at FROM creator_program_config WHERE id=1").first();let program={};try{program=JSON.parse(configRow?.config_json||"{}")}catch{}
+    return json({ok:true,period_days:30,totals:totals||{},top_creators:creators.results||[],program_status:program.status||"draft",updated_at:configRow?.updated_at||null},200,corsHeaders);
+   }
    if(path==="/api/admin/creator-program"&&(request.method==="GET"||request.method==="PATCH")){
     const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
     const row=await env.DB.prepare("SELECT config_json,updated_at FROM creator_program_config WHERE id=1").first();
