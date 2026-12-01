@@ -200,7 +200,7 @@ export default {
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
     const viewerKey=String(body.viewerKey||"").trim(),watchSeconds=Math.max(0,Math.min(600,Math.floor(Number(body.watchSeconds)||0)));
     if(!/^[a-zA-Z0-9_-]{20,80}$/.test(viewerKey)||watchSeconds<2)return json({ok:false,error:"A valid viewing session and at least two seconds are required"},400,corsHeaders);
-    const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND visibility='public' AND media_type IN ('video','image')").bind(viewRoute[1]).first();
+    const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND visibility='public'").bind(viewRoute[1]).first();
     if(!post)return json({ok:false,error:"Public post not found"},404,corsHeaders);
     await env.DB.prepare("INSERT INTO post_views(id,post_id,viewer_key,watch_seconds) VALUES(?,?,?,?) ON CONFLICT(post_id,viewer_key) DO UPDATE SET watch_seconds=MAX(post_views.watch_seconds,excluded.watch_seconds)").bind(crypto.randomUUID(),post.id,viewerKey,watchSeconds).run();
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views WHERE post_id=?").bind(post.id).first();
