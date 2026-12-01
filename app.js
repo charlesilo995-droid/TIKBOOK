@@ -294,12 +294,12 @@ async function openCreator(username){
   if(p.is_verified)name.append(el("span","creator-verified-badge","✓"));
   const handle=el("p","public-creator-handle","@"+p.username);
   const stats=el("div","public-creator-stats");
-  [[p.post_count||0,"Posts"],[p.followers||0,"Followers"],[p.following||0,"Following"]].forEach(([value,label])=>{const s=el("div","public-creator-stat");s.append(el("strong","",Number(value).toLocaleString()),el("small","",label));stats.append(s)});
+  [["posts",p.post_count||0,"Posts"],["followers",p.followers||0,"Followers"],["following",p.following||0,"Following"]].forEach(([kind,value,label])=>{const s=el("button","public-creator-stat public-creator-stat-button");s.type="button";s.append(el("strong","",Number(value).toLocaleString()),el("small","",label));if(kind==="posts"){s.disabled=true;s.title="Published posts"}else s.addEventListener("click",()=>openProfileConnections(p,kind));stats.append(s)});
   const actions=el("div","public-creator-actions");
   const isSelf=Boolean(currentUser&&String(currentUser.username).toLowerCase()===String(p.username).toLowerCase());
   const follow=el("button",p.followed?"public-follow-button is-following":"public-follow-button",p.followed?"Following":p.requested?"Cancel request":"Follow");
   follow.type="button";follow.disabled=isSelf;
-  const refreshFollow=state=>{follow.textContent=state==="following"?"Following":state==="requested"?"Requested":"Follow";follow.classList.toggle("is-following",state!=="none");follow.setAttribute("aria-pressed",String(state==="following"))};
+  const refreshFollow=state=>{follow.textContent=state==="following"?"Following":state==="requested"?"Requested · Cancel":"Follow";follow.classList.toggle("is-following",state!=="none");follow.setAttribute("aria-pressed",String(state==="following"))};
   refreshFollow(p.followed?"following":p.requested?"requested":"none");
   follow.addEventListener("click",async()=>{
    if(!currentUser){showAuth();return}
@@ -309,8 +309,8 @@ async function openCreator(username){
    finally{follow.disabled=isSelf}
   });
   if(!isSelf)actions.append(follow);
-  if(currentUser&&!isSelf){
-   const message=el("button","public-profile-secondary","✉ Message");message.type="button";message.addEventListener("click",()=>renderConversation(p.username));actions.append(message);
+  if(!isSelf){
+   const message=el("button","public-profile-secondary","✉ Message");message.type="button";message.addEventListener("click",()=>{if(!currentUser){showAuth();return}renderConversation(p.username)});actions.append(message);
    const more=el("button","public-profile-more","⋯");more.type="button";more.setAttribute("aria-label","More profile actions");
    more.addEventListener("click",()=>{const menu=el("dialog","post-dialog post-options-dialog"),head=el("div","dialog-head");head.append(el("h2","","Profile options"));const close=el("button","close-dialog","×");close.onclick=()=>menu.close();head.append(close);const report=el("button","profile-menu-option","Report account");report.onclick=()=>{menu.close();showReportDialog("user",p.id)};const block=el("button","profile-menu-option","Block account");block.onclick=async()=>{menu.close();if(!confirm("Block @"+p.username+"? They will no longer be able to follow or message you, and both accounts will be unfollowed."))return;block.disabled=true;try{await api("/api/users/"+encodeURIComponent(p.id)+"/block",{method:"POST",body:"{}"});await renderView("home")}catch(err){alert(err.message);block.disabled=false}};menu.append(head,report,block);document.body.append(menu);menu.addEventListener("close",()=>menu.remove(),{once:true});menu.showModal()});
    actions.append(more);
