@@ -206,7 +206,7 @@ function openStory(s,index){
   setAvatar(av,{displayName:item.display_name,avatarKey:item.avatar_key});
   const details=el("span","story-viewer-details");details.append(el("strong","",item.display_name),el("small","",item.location?"📍 "+item.location:(item.created_at?new Date(String(item.created_at).replace(" ","T")+"Z").toLocaleString(undefined,{hour:"numeric",minute:"2-digit"}):"TIKBOOK story")));
   identity.append(av,details);
-  const actions=el("div","story-viewer-actions"),prev=el("button","story-nav-button","‹"),next=el("button","story-nav-button","›"),close=el("button","story-close-button","×");
+  const actions=el("div","story-fullscreen-actions"),prev=el("button","story-nav-button","‹"),next=el("button","story-nav-button","›"),close=el("button","story-close-button","×");
   prev.type=next.type=close.type="button";prev.setAttribute("aria-label","Previous story");next.setAttribute("aria-label","Next story");close.setAttribute("aria-label","Close story");
   prev.disabled=activeStoryIndex===0;next.disabled=activeStoryIndex===storyItems.length-1;
   prev.addEventListener("click",()=>show(activeStoryIndex-1));next.addEventListener("click",()=>show(activeStoryIndex+1));close.addEventListener("click",()=>dialog.close());
