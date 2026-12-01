@@ -433,7 +433,46 @@ async function renderDiscover(){
  run();
 }
 
-async function renderReels(){setPage("TIKBOOK Reels","Watch short videos from creators. Scroll to explore.");feed.replaceChildren(el("p","muted","Loading reels…"));try{const d=await api("/api/reels");feed.replaceChildren();if(!d.reels.length){feed.append(el("div","card empty-feed","No reels yet. Creators can publish a video using an HTTPS video link in Create post."));return}const list=el("div","reels-list");d.reels.forEach(p=>{const card=el("article","reel-card"),video=el("video","reel-video");video.src=p.media_key;video.controls=true;video.playsInline=true;video.loop=true;video.preload="metadata";video.muted=true;video.addEventListener("timeupdate",()=>{if(video.currentTime>=2)recordVideoView(p.id,Math.floor(video.currentTime),video)});if("IntersectionObserver" in window){const reelObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&entry.intersectionRatio>.65)video.play().catch(()=>{});else video.pause()}),{threshold:[0,.65,1]});reelObserver.observe(video)}const caption=el("div","reel-caption");caption.append(el("strong","",p.display_name+" · @"+p.username),el("p","",p.body||""),el("small","view-total",Number(p.view_count||0).toLocaleString()+" views"));card.append(video,caption);if(p.sound_url){const audio=el("audio","reel-soundtrack");audio.controls=true;audio.preload="none";audio.src=p.sound_url;audio.addEventListener("play",()=>video.play().catch(()=>{}));card.append(audio)}list.append(card)});feed.append(list)}catch(x){feed.replaceChildren(el("p","muted",x.message))}}
+async function renderReels(){
+ setPage("TIKBOOK Reels","Swipe vertically to discover videos from TIKBOOK creators.");
+ feed.replaceChildren(el("p","muted","Loading videos…"));
+ try{
+  const d=await api("/api/reels"),reels=d.reels||[];feed.replaceChildren();
+  if(!reels.length){
+   const empty=el("section","card reels-empty-state");empty.append(el("div","reels-empty-icon","▶"),el("h2","","Your Reels feed starts here"),el("p","","Short videos from TIKBOOK creators will appear here. Be the first to share a video."));
+   const create=el("button","primary-button","Create a video post");create.type="button";create.addEventListener("click",()=>renderView("create"));empty.append(create);feed.append(empty);return
+  }
+  const list=el("div","reels-list reels-feed-pro");
+  const observers=[];
+  reels.forEach((p,index)=>{
+   const card=postCard(p);card.classList.add("reel-card-pro");card.dataset.reelIndex=String(index);
+   const video=card.querySelector("video.post-media");
+   if(video){
+    video.classList.add("reel-video-pro");video.muted=true;video.loop=true;video.playsInline=true;video.preload=index<2?"auto":"metadata";video.controls=true;
+    video.setAttribute("aria-label","Video by "+p.display_name);
+    video.addEventListener("timeupdate",()=>{if(video.currentTime>=2)recordVideoView(p.id,Math.floor(video.currentTime),video)});
+    const media=video.parentElement;
+    const sound=el("button","reel-sound-toggle","♫");sound.type="button";sound.setAttribute("aria-label","Unmute video");sound.title="Unmute video";
+    sound.addEventListener("click",()=>{video.muted=!video.muted;sound.textContent=video.muted?"♫":"♪";sound.setAttribute("aria-label",video.muted?"Unmute video":"Mute video");sound.title=video.muted?"Unmute video":"Mute video";if(!video.muted)video.play().catch(()=>{})});
+    media?.append(sound);
+    if("IntersectionObserver" in window){
+     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+      if(entry.isIntersecting&&entry.intersectionRatio>=.72){video.play().catch(()=>{});if(video.currentTime>=video.duration)video.currentTime=0}
+      else video.pause()
+     }),{threshold:[0,.25,.5,.72,1]});
+     observer.observe(card);observers.push(observer)
+    }
+   }
+   const author=card.querySelector(".post-head");if(author)author.classList.add("reel-author-head");
+   const actions=card.querySelector(".post-actions");if(actions)actions.classList.add("reel-actions-pro");
+   list.append(card)
+  });
+  feed.append(list);
+  const stop=()=>observers.forEach(o=>o.disconnect());
+  window.addEventListener("pagehide",stop,{once:true});
+ }catch(x){feed.replaceChildren(el("div","card empty-feed",x.message))}
+}
+
 function openProfileMenu(){if(!currentUser){showAuth();return}const existing=document.getElementById("profile-options-dialog");if(existing)existing.remove();const d=el("dialog","post-dialog profile-options-dialog");d.id="profile-options-dialog";const head=el("div","dialog-head");head.append(el("h2","","Menu and settings"));const close=el("button","close-dialog","×");close.addEventListener("click",()=>d.close());head.append(close);d.append(head,el("p","muted","Your account, creator tools and app options."));const ownerItems=currentUser.username.toLowerCase()==="biberkiller"?[["Founder Launch Dashboard","Private launch tools and real performance data",()=>renderView("founder")],["Verification review","Review creator badge applications",()=>renderView("verification-admin")],["Safety and moderation","Review user reports",()=>renderView("moderation")],["Creator programme rules","Set draft creator eligibility targets",()=>renderView("creator-program-admin")],["Creator programme review","Review qualified creator activity",()=>renderView("creator-review")]]:[];const groups=[["CREATOR", [...ownerItems,["Creator analytics","Views, likes, comments and shares",()=>renderView("analytics")],["Creator Growth Centre","Audience insights and content improvement tips",()=>renderView("creator-growth")],["Creator verification","Request your blue verified badge",()=>renderView("verification")],["Edit profile","Name, bio and profile photo",editProfile],["Your posts","Open your creator profile",()=>renderView("profile")],["For You feed","Discover public posts recommended for you",()=>renderView("home")]]],["YOUR ACTIVITY", [["Following feed","Posts from creators you follow",()=>renderView("following")],["Saved posts","Your bookmarked videos and posts",()=>renderView("bookmarks")],["Sound library","Browse available creator sounds",()=>renderView("sounds")],["Notifications","Your activity updates",()=>renderView("notifications")],["Comments and community","Commenting and community guidance",()=>showSettingsInfo("Comments and community","You can comment on public posts while signed in. Keep comments respectful. Per-account comment filters and restricted-comment controls are not available yet.")]]],["APP AND ACCOUNT", [["Invite friends","Share your personal link and track visits, installs and sign-ups",()=>renderView("referrals")],["Settings and privacy","Account, privacy and app preferences",()=>renderView("settings")],["Blocked accounts","Manage accounts you have blocked",()=>renderView("blocked")],["Discover","Find creators, topics and posts",()=>renderView("discover")],["Inbox","Open your messages",()=>renderView("inbox")],["Location and permissions","Choose an optional city or place when sharing. Precise location is never added automatically.",()=>showSettingsInfo("Location and permissions","Type an optional city or public place when publishing a post or story. TIKBOOK does not collect or publish your precise GPS location.")],["Help and about","Community safety and TIKBOOK information",()=>showSettingsInfo("Help and about","Share content you own or have permission to use. Protect your login details and report problems to the TIKBOOK team.")]]]];groups.forEach(([title,items])=>{d.append(el("h3","profile-menu-group-title",title));items.forEach(([label,desc,action])=>{const b=el("button","profile-menu-option");b.type="button";const info=el("span","profile-menu-option-copy");info.append(el("strong","",label),el("small","",desc));b.append(info,el("span","profile-menu-option-arrow","›"));b.addEventListener("click",()=>{d.close();action()});d.append(b)})});const logout=el("button","settings-logout","Log out");logout.addEventListener("click",()=>{d.close();authButton()});d.append(logout);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal()}
 
 
