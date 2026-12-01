@@ -47,6 +47,7 @@ export default {
  async fetch(request, env) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_verification_requests (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,creator_name TEXT NOT NULL,category TEXT NOT NULL,proof_url TEXT NOT NULL,statement TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
   if (["/", "/health", "/api/health"].includes(path)) {
    if (request.method !== "GET") return json({ ok:false, error:"Method not allowed" },405,corsHeaders);
@@ -201,6 +202,42 @@ export default {
     await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),other.id,user.id,"message",null,"sent you a message").run();
     const created=await env.DB.prepare("SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,m.read_at,u.username,u.display_name,u.avatar_key FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=?").bind(id).first();
     return json({ok:true,message:created},201,corsHeaders);
+   }
+
+   if(path==="/api/verification/me"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view verification"},401,corsHeaders);
+    const row=await env.DB.prepare("SELECT id,creator_name,category,proof_url,statement,status,review_note,created_at,reviewed_at FROM creator_verification_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    return json({ok:true,request:row||null,isVerified:Boolean(user.is_verified)},200,corsHeaders);
+   }
+   if(path==="/api/verification/me"&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to request verification"},401,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
+    const creatorName=String(body.creatorName||"").trim().slice(0,100),category=String(body.category||"").trim().slice(0,50),proofUrl=String(body.proofUrl||"").trim(),statement=String(body.statement||"").trim().slice(0,1000);
+    if(creatorName.length<2||category.length<2||!/^https:\/\//i.test(proofUrl)||proofUrl.length>500||statement.length<30)return json({ok:false,error:"Enter your public creator name, category, a valid HTTPS proof link, and at least 30 characters explaining your public presence."},400,corsHeaders);
+    if(user.is_verified)return json({ok:false,error:"Your account is already verified."},409,corsHeaders);
+    const pending=await env.DB.prepare("SELECT id FROM creator_verification_requests WHERE user_id=? AND status='pending'").bind(user.id).first();
+    if(pending)return json({ok:false,error:"You already have a request awaiting review."},409,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO creator_verification_requests(id,user_id,creator_name,category,proof_url,statement) VALUES(?,?,?,?,?,?)").bind(id,user.id,creatorName,category,proofUrl,statement).run();
+    return json({ok:true,message:"Verification request submitted for review.",request:{id,creator_name:creatorName,category,proof_url:proofUrl,statement,status:"pending"}},201,corsHeaders);
+   }
+   if(path==="/api/admin/verification"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const rows=await env.DB.prepare("SELECT r.id,r.creator_name,r.category,r.proof_url,r.statement,r.status,r.created_at,u.id AS user_id,u.username,u.display_name FROM creator_verification_requests r JOIN users u ON u.id=r.user_id ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100").all();
+    return json({ok:true,requests:rows.results||[]},200,corsHeaders);
+   }
+   const verificationReview=path.match(/^\/api\/admin\/verification\/([a-f0-9-]+)$/i);
+   if(verificationReview&&request.method==="PATCH"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid review"},400,corsHeaders)}
+    const status=body.status==="approved"?"approved":body.status==="rejected"?"rejected":null,reviewNote=String(body.reviewNote||"").trim().slice(0,500);
+    if(!status)return json({ok:false,error:"Choose approved or rejected."},400,corsHeaders);
+    const item=await env.DB.prepare("SELECT user_id,status FROM creator_verification_requests WHERE id=?").bind(verificationReview[1]).first();
+    if(!item)return json({ok:false,error:"Verification request not found"},404,corsHeaders);
+    if(item.status!=="pending")return json({ok:false,error:"This request has already been reviewed."},409,corsHeaders);
+    await env.DB.prepare("UPDATE creator_verification_requests SET status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,reviewNote,verificationReview[1]).run();
+    await env.DB.prepare("UPDATE users SET is_verified=? WHERE id=?").bind(status==="approved"?1:0,item.user_id).run();
+    await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),item.user_id,user.id,"verification",null,status==="approved"?"approved your creator verification request":"reviewed your creator verification request").run();
+    return json({ok:true,status},200,corsHeaders);
    }
    if(path==="/api/profile"&&request.method==="PATCH"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to edit your profile"},401,corsHeaders);
