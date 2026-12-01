@@ -36,6 +36,7 @@ export default {
  async fetch(request, env) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
   if (["/", "/health", "/api/health"].includes(path)) {
    if (request.method !== "GET") return json({ ok:false, error:"Method not allowed" },405,corsHeaders);
    try {
@@ -62,7 +63,7 @@ export default {
    }
    if(path==="/api/bookmarks"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view bookmarks"},401,corsHeaders);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,1 AS bookmarked FROM bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,1 AS bookmarked FROM bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    const bookmarkRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/bookmark$/i);
@@ -89,7 +90,7 @@ export default {
    const hashtagRoute=path.match(/^\/api\/hashtags\/([a-z0-9_]{1,40})$/i);
    if(hashtagRoute&&request.method==="GET"){
     const tag=hashtagRoute[1].toLowerCase();
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id JOIN users u ON u.id=p.user_id WHERE h.tag=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(tag).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count FROM hashtags h JOIN post_hashtags ph ON ph.hashtag_id=h.id JOIN posts p ON p.id=ph.post_id JOIN users u ON u.id=p.user_id WHERE h.tag=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(tag).all();
     return json({ok:true,tag,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/sounds"&&request.method==="GET"){
@@ -107,7 +108,7 @@ export default {
 
    if (path === "/api/posts" && request.method === "GET") {
     const viewer=await authenticatedUser(request,env);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) THEN 1 ELSE 0 END AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||null,viewer?.id||null).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) THEN 1 ELSE 0 END AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||null,viewer?.id||null).all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if (path === "/api/posts" && request.method === "POST") {
@@ -123,7 +124,7 @@ export default {
    const singlePostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)$/i);
    if(singlePostRoute&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env),id=singlePostRoute[1];
-    const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.visibility='public'").bind(viewer?.id||"",viewer?.id||"",id).first();
+    const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.visibility='public'").bind(viewer?.id||"",viewer?.id||"",id).first();
     if(!post)return json({ok:false,error:"Post not found or no longer public"},404,corsHeaders);
     return json({ok:true,post},200,corsHeaders);
    }
@@ -183,22 +184,33 @@ export default {
     const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at FROM users WHERE id=?").bind(user.id).first();
     return json({ok:true,user:publicUser(updated)},200,corsHeaders);
    }
+   const viewRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/view$/i);
+   if(viewRoute&&request.method==="POST"){
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
+    const viewerKey=String(body.viewerKey||"").trim(),watchSeconds=Math.max(0,Math.min(600,Math.floor(Number(body.watchSeconds)||0)));
+    if(!/^[a-zA-Z0-9_-]{20,80}$/.test(viewerKey)||watchSeconds<2)return json({ok:false,error:"A valid viewing session and at least two seconds are required"},400,corsHeaders);
+    const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND visibility='public' AND media_type='video'").bind(viewRoute[1]).first();
+    if(!post)return json({ok:false,error:"Public video not found"},404,corsHeaders);
+    await env.DB.prepare("INSERT INTO post_views(id,post_id,viewer_key,watch_seconds) VALUES(?,?,?,?) ON CONFLICT(post_id,viewer_key) DO UPDATE SET watch_seconds=MAX(post_views.watch_seconds,excluded.watch_seconds)").bind(crypto.randomUUID(),post.id,viewerKey,watchSeconds).run();
+    const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_views WHERE post_id=?").bind(post.id).first();
+    return json({ok:true,viewCount:count?.count||0},200,corsHeaders);
+   }
    if(path==="/api/feed"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env),mode=new URL(request.url).searchParams.get("mode")||"for-you";
     if(mode==="following"&&!viewer)return json({ok:false,error:"Sign in to view your following feed"},401,corsHeaders);
-    const base="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ";
+    const base="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ";
     const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' ORDER BY p.created_at DESC LIMIT 50").bind(viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' ORDER BY (((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/reels"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env);
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL ORDER BY p.created_at DESC LIMIT 50").bind(viewer?.id||"").all();
     return json({ok:true,reels:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/discover"&&request.method==="GET"){
     const q=(new URL(request.url).searchParams.get("q")||"").trim().slice(0,80),pattern="%"+q+"%",viewer=await authenticatedUser(request,env);
     const users=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.bio,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM follows f WHERE f.followed_id=u.id) AS follower_count,EXISTS(SELECT 1 FROM follows f WHERE f.followed_id=u.id AND f.follower_id=?) AS followed FROM users u WHERE (?='' OR u.username LIKE ? OR u.display_name LIKE ? OR u.bio LIKE ?) ORDER BY follower_count DESC LIMIT 30").bind(viewer?.id||"",q,pattern,pattern,pattern).all();
-    const postSql="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ";
+    const postSql="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' ";
     const posts=q?await env.DB.prepare(postSql+"AND (p.body LIKE ? OR EXISTS(SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id=ph.hashtag_id WHERE ph.post_id=p.id AND h.tag LIKE ?)) ORDER BY p.created_at DESC LIMIT 30").bind(viewer?.id||"",pattern,pattern).all():await env.DB.prepare(postSql+"ORDER BY (SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) DESC,p.created_at DESC LIMIT 30").bind(viewer?.id||"").all();
     return json({ok:true,creators:users.results||[],posts:posts.results||[]},200,corsHeaders);
    }
@@ -207,7 +219,7 @@ export default {
     const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,is_verified,created_at,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const viewer=await authenticatedUser(request,env);
-    const postSelect="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
+    const postSelect="SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id ";
     const posts=await env.DB.prepare(postSelect+"WHERE p.user_id=? AND p.visibility='public' ORDER BY p.created_at DESC LIMIT 60").bind(viewer?.id||"",viewer?.id||"",profile.id).all();
     let likedPosts=[],savedPosts=[],repostedPosts=[];
     if(viewer&&viewer.id===profile.id){
