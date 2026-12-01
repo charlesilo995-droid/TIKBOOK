@@ -159,7 +159,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){dia
 
 const captionCounter=document.getElementById("caption-count");if(postText&&captionCounter){postText.addEventListener("input",()=>captionCounter.textContent=postText.value.length+" / 2,000");}
 function el(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
-function setPage(title,subtitle){document.getElementById("page-title").textContent=title;document.getElementById("page-subtitle").textContent=subtitle}
+function setPage(title,subtitle){document.getElementById("page-title").textContent=title;document.getElementById("page-subtitle").textContent=subtitle;feed.classList.toggle("reels-page-feed",title==="TIKBOOK Reels")}
 function postCopy(value){const p=el("p","post-copy");const bits=String(value||"").split(/(#[a-z0-9_]{2,40})/gi);bits.forEach(bit=>{if(/^#[a-z0-9_]{2,40}$/i.test(bit)){const b=el("button","hashtag-link",bit);b.addEventListener("click",()=>renderHashtag(bit.slice(1)));p.append(b)}else p.append(document.createTextNode(bit))});return p}
 async function renderHashtag(tag){currentView="hashtag";setNavActive(null);setPage("#"+tag,"Posts using this hashtag.");feed.replaceChildren(el("p","muted","Loading hashtag…"));try{const d=await api("/api/hashtags/"+encodeURIComponent(tag));feed.replaceChildren();if(!d.posts.length)feed.append(el("div","card empty-feed","No public posts use this hashtag yet."));d.posts.forEach(p=>feed.append(postCard(p)))}catch(x){feed.replaceChildren(el("p","muted",x.message))}}
 let storyItems=[],activeStoryIndex=0;
