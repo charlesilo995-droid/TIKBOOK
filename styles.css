@@ -1526,3 +1526,16 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .discover-suggestion>span{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;border-radius:9px!important;background:#f5eafa!important;color:#a34ab3!important;font-weight:900!important}
 .discover-suggestion strong{flex:1!important;font-size:13px!important}
 .discover-suggestion small{color:#8e8799!important;font-size:10px!important}
+
+
+/* Notification activity timeline grouping */
+.notification-date-heading{
+ display:flex!important;align-items:center!important;gap:12px!important;
+ margin:22px 2px 9px!important;color:#8d849b!important;
+ font-size:10px!important;font-weight:900!important;letter-spacing:.17em!important;
+}
+.notification-date-heading:after{content:"";height:1px;flex:1;background:#ebe8f0}
+.notification-date-heading:first-child{margin-top:8px!important}
+.notification-item{transition:background .16s ease,transform .16s ease!important}
+.notification-item:active{transform:scale(.995);background:#f8f5fc!important}
+.notification-unread{background:linear-gradient(90deg,#f7f1ff 0%,#fff 75%)!important}
