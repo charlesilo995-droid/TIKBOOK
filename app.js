@@ -975,7 +975,7 @@ async function renderFounderDashboard(){
  }catch(x){feed.replaceChildren(el("div","card empty-feed",x.message));const retry=el("button","primary-button","Try again");retry.addEventListener("click",renderFounderDashboard);feed.append(retry)}
 }
 let activeNotificationFilter="all";
-function notificationCategory(type){if(type==="like")return"likes";if(type==="comment")return"comments";if(type==="follow"||type==="follow_request"||type==="follow_approved")return"follows";if(type==="message")return"messages";if(type==="mention")return"mentions";if(type==="order"||type==="order_update")return"orders";return"all"}
+function notificationCategory(type){if(type==="announcement")return"updates";if(type==="like")return"likes";if(type==="comment")return"comments";if(type==="follow"||type==="follow_request"||type==="follow_approved")return"follows";if(type==="message")return"messages";if(type==="mention")return"mentions";if(type==="order"||type==="order_update")return"orders";return"all"}
 function updateNotificationBadges(count){const n=Math.max(0,Number(count)||0);document.querySelectorAll(".notification-count-badge").forEach(b=>{b.textContent=n>99?"99+":String(n);b.hidden=n===0});document.querySelectorAll("[data-notification-link]").forEach(b=>b.setAttribute("aria-label",n?("Notifications, "+n+" unread"):"Notifications"))}
 async function refreshNotificationBadges(){if(!currentUser){updateNotificationBadges(0);return}try{const d=await api("/api/notifications");updateNotificationBadges(d.unreadCount)}catch{}}
 async function renderNotifications(){
@@ -992,7 +992,7 @@ async function renderNotifications(){
   unread.append(el("small","","UNREAD"),el("strong","",Number(d.unreadCount||0).toLocaleString()),el("span","","Need your attention"));
   summary.append(total,unread);hero.append(eyebrow,heading,sub,summary);
   const toolbar=el("div","notification-toolbar"),filters=el("div","notification-filters"),tools=el("div","notification-tools"),list=el("div","notification-list"),empty=el("div","notification-empty");
-  const options=[["all","All"],["likes","Likes"],["comments","Comments"],["follows","Follows"],["messages","Messages"],["mentions","Mentions"],["orders","Orders"]];
+  const options=[["all","All"],["updates","TIKBOOK updates"],["likes","Likes"],["comments","Comments"],["follows","Follows"],["messages","Messages"],["mentions","Mentions"],["orders","Orders"]];
   let unreadOnly=false;
   const mark=el("button","notification-mark-read","✓ Mark all as read");mark.type="button";
   mark.disabled=Number(d.unreadCount||0)===0;
@@ -1034,7 +1034,7 @@ async function renderNotifications(){
     if(group!==lastGroup){list.append(el("div","notification-date-heading",group));lastGroup=group}
     const row=el("button","notification-item"+(n.read_at?"":" notification-unread"));
     row.type="button";row.setAttribute("aria-label",(n.read_at?"":"Unread notification: ")+(n.actor_display_name||"TIKBOOK")+" "+(n.message||""));
-    const icon=n.type==="like"?"♥":n.type==="comment"?"▤":n.type==="follow"?"＋":n.type==="follow_request"||n.type==="follow_approved"?"♧":n.type==="message"?"✉":n.type==="mention"?"@":n.type==="order"||n.type==="order_update"?"▣":"↗";
+    const icon=n.type==="announcement"?"✦":n.type==="like"?"♥":n.type==="comment"?"▤":n.type==="follow"?"＋":n.type==="follow_request"||n.type==="follow_approved"?"♧":n.type==="message"?"✉":n.type==="mention"?"@":n.type==="order"||n.type==="order_update"?"▣":"↗";
     const iconWrap=el("span","notification-icon notification-icon-"+n.type,icon);
     const copy=el("span","notification-copy"),actor=el("strong","","");
     actor.append(el("span","notification-actor",n.actor_display_name||"TIKBOOK"),document.createTextNode(" "+(n.message||"sent you an update")));
