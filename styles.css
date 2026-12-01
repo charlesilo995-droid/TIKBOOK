@@ -1539,3 +1539,16 @@ dialog.quick-navigation-dialog .dialog-head{position:sticky!important;top:-23px!
 .notification-item{transition:background .16s ease,transform .16s ease!important}
 .notification-item:active{transform:scale(.995);background:#f8f5fc!important}
 .notification-unread{background:linear-gradient(90deg,#f7f1ff 0%,#fff 75%)!important}
+
+
+/* Creator profile action bar refinement */
+.profile-tools-bar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:12px 14px!important}
+.profile-tools-actions{display:flex!important;align-items:center!important;gap:8px!important}
+.profile-tools-actions button{min-height:38px!important;padding:0 13px!important;border:1px solid #e8e3ef!important;border-radius:11px!important;background:#fff!important;color:#30283c!important;font-size:12px!important;font-weight:850!important;cursor:pointer!important;white-space:nowrap!important}
+.profile-tools-actions .profile-edit-primary{background:#30233e!important;color:#fff!important;border-color:#30233e!important}
+.profile-tools-actions .profile-share-primary{background:#f7f2fc!important;color:#7543a2!important;border-color:#eadcf5!important}
+.profile-tools-actions .profile-menu-trigger{width:39px!important;padding:0!important;font-size:19px!important}
+.tiktok-profile-cover{min-height:145px!important;background-color:#eee7f5!important;background-image:linear-gradient(115deg,#30233e,#8054a9 55%,#e58cba)!important;background-size:cover!important;background-position:center!important}
+.tiktok-profile-top{padding-top:0!important}
+.tiktok-profile-bio.profile-bio-empty{color:#9b93a6!important;font-style:italic!important}
+@media(max-width:480px){.profile-tools-bar{padding:10px 9px!important}.profile-tools-actions{gap:5px!important}.profile-tools-actions button{min-height:35px!important;padding:0 9px!important;font-size:11px!important}.profile-tools-actions .profile-menu-trigger{width:35px!important;padding:0!important}.tiktok-profile-cover{min-height:118px!important}}
