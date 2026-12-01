@@ -1027,3 +1027,17 @@ textarea.verification-input{min-height:110px;resize:vertical}
  .reel-card-pro .post-actions button{min-width:32px}
 }
 @media(prefers-reduced-motion:reduce){.reels-feed-pro{scroll-behavior:auto}}
+
+
+/* Precision IN/OUT trim rail for Creator Studio */
+.tikbook-trim-track{position:relative;display:flex;flex-direction:column;gap:7px;padding:9px 15px 13px;background:#18181f;border-bottom:1px solid #303039;--trim-start:0%;--trim-end:100%}
+.tikbook-trim-track[hidden]{display:none!important}
+.tikbook-trim-meta{display:flex;justify-content:space-between;color:#aaa8b5;font-size:9px;font-weight:900;letter-spacing:.12em}
+.tikbook-trim-track::after{content:"";position:absolute;left:15px;right:15px;bottom:21px;height:7px;border-radius:10px;background:linear-gradient(to right,#41414b 0 var(--trim-start),#ff315d var(--trim-start) var(--trim-end),#41414b var(--trim-end) 100%);pointer-events:none}
+.tikbook-trim-handle{position:relative;z-index:2;width:100%;height:20px;margin:0;background:transparent;accent-color:#ff315d;cursor:ew-resize;touch-action:pan-x}
+.tikbook-trim-handle::-webkit-slider-runnable-track{height:7px;background:transparent}
+.tikbook-trim-handle::-moz-range-track{height:7px;background:transparent}
+.tikbook-trim-handle::-webkit-slider-thumb{width:17px;height:17px;margin-top:-5px;border:2px solid #fff;border-radius:6px;background:#ff315d;box-shadow:0 1px 5px #0009;-webkit-appearance:none}
+.tikbook-trim-handle::-moz-range-thumb{width:13px;height:13px;border:2px solid #fff;border-radius:6px;background:#ff315d;box-shadow:0 1px 5px #0009}
+.tikbook-editor-screen .tikbook-editor-timeline{min-height:54px}
+@media(max-width:600px){.tikbook-trim-track{padding-right:12px;padding-left:12px}.tikbook-trim-track::after{left:12px;right:12px}}
