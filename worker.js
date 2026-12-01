@@ -542,6 +542,10 @@ export default {
     if (match) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(match[1])).run();
     return json({ok:true,message:"Logged out"},200,corsHeaders);
    }
+   if(path==="/api/announcements"&&request.method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,title,body,created_at FROM founder_content WHERE kind='announcement' AND status='queued' ORDER BY updated_at DESC LIMIT 5").all();
+    return json({ok:true,announcements:rows.results||[]},200,corsHeaders);
+   }
    if(path==="/api/admin/founder-content"&&(request.method==="GET"||request.method==="POST"||request.method==="DELETE")){
     const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
     if(request.method==="GET"){
@@ -556,6 +560,14 @@ export default {
      return json({ok:true,message:"Draft removed"},200,corsHeaders);
     }
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid content"},400,corsHeaders)}
+    if(body.action==="publish"||body.action==="unpublish"){
+     const id=String(body.id||"");if(!id)return json({ok:false,error:"Content item ID is required"},400,corsHeaders);
+     const item=await env.DB.prepare("SELECT id,kind FROM founder_content WHERE id=?").bind(id).first();
+     if(!item||item.kind!=="announcement")return json({ok:false,error:"Announcement draft not found"},404,corsHeaders);
+     const status=body.action==="publish"?"queued":"draft";
+     await env.DB.prepare("UPDATE founder_content SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,id).run();
+     return json({ok:true,message:status==="queued"?"Announcement is now public":"Announcement moved back to private drafts",status},200,corsHeaders);
+    }
     const kind=String(body.kind||"");
     if(kind==="featured_post"){
      const postId=String(body.postId||"");if(!postId)return json({ok:false,error:"Choose a post to feature"},400,corsHeaders);
