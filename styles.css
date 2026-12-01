@@ -1989,3 +1989,40 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .tikbook-announcement{padding:18px 20px;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--accent,#7c3aed) 28%,var(--border-color,#ddd));background:linear-gradient(135deg,color-mix(in srgb,var(--accent,#7c3aed) 10%,var(--card-bg,#fff)),var(--card-bg,#fff));border-radius:18px}.tikbook-announcement h3{margin:8px 0 6px;font-size:1.08rem}.tikbook-announcement p{margin:0 0 8px;line-height:1.5;white-space:pre-wrap}.tikbook-announcement small{font-size:.76rem}
 
 .support-center{display:grid;gap:18px;max-width:760px}.support-hero{padding:22px;background:linear-gradient(135deg,#282033,#1b202d)}.support-kicker{font-size:10px;letter-spacing:1.8px;color:#e39ab8;font-weight:800}.support-hero h2{margin:8px 0;font-size:22px}.support-hero p{color:#bcb7c5;line-height:1.6;margin:0}.support-form{padding:18px;display:grid;gap:10px}.support-form h3,.support-section-head h3{margin:0 0 5px;font-size:16px}.support-label{font-size:12px;color:#c8c3cf;font-weight:650}.support-subject,.support-category,.support-message,.support-reply,.support-status{width:100%;border:1px solid #383541;border-radius:10px;background:#17171e;color:#f7f4fa;padding:12px;outline:none}.support-message,.support-reply{resize:vertical;line-height:1.5}.support-ticket-section{display:grid;gap:12px}.support-section-head,.support-ticket-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.support-ticket-list{display:grid;gap:11px}.support-ticket{padding:15px}.support-ticket p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.support-state{font-size:10px;text-transform:capitalize;padding:5px 9px;border-radius:20px;background:#302b3a;color:#d8c2ff;white-space:nowrap}.support-state.resolved{background:#1d3a31;color:#9ce1bd}.support-state.in_progress{background:#3b3320;color:#f0d28b}.support-reply-box{border-left:3px solid #a879ff;background:#211d2a;border-radius:8px;padding:12px;margin:12px 0}.support-reply-box p{margin-bottom:0}.support-empty{padding:18px;color:#aaa5b1}.support-ticket .primary-button{margin-top:8px}@media(max-width:700px){.support-form,.support-ticket{padding:13px}.support-ticket-head{align-items:flex-start}.support-hero{padding:18px}}
+
+
+/* Reels: native touch scrolling, stable snap points and predictable video playback */
+#feed.reels-page-feed{
+ display:block!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+ overscroll-behavior-y:contain!important;
+ scroll-snap-type:y mandatory!important;
+ scroll-padding-block:0!important;
+ touch-action:pan-y!important;
+}
+#feed.reels-page-feed>.reels-list.reels-feed-pro{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ overflow:visible!important;
+ scroll-snap-type:none!important;
+}
+#feed.reels-page-feed .reel-card-pro{
+ flex:0 0 auto!important;
+ scroll-snap-align:start!important;
+ scroll-snap-stop:always!important;
+}
+#feed.reels-page-feed .reel-media-stage,
+#feed.reels-page-feed .reel-media-stage video{
+ touch-action:pan-y!important;
+ user-select:none!important;
+ -webkit-user-select:none!important;
+}
+#feed.reels-page-feed .reel-details{
+ overscroll-behavior:contain!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #feed.reels-page-feed{scroll-behavior:auto!important;scroll-snap-type:y proximity!important}
+}
