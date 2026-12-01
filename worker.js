@@ -120,6 +120,13 @@ export default {
     const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.visibility,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,0 AS like_count,0 AS comment_count,0 AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(id).first();
     return json({ok:true,post},201,corsHeaders);
    }
+   const singlePostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)$/i);
+   if(singlePostRoute&&request.method==="GET"){
+    const viewer=await authenticatedUser(request,env),id=singlePostRoute[1];
+    const post=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.media_key,p.media_type,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id) AS repost_count,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked,EXISTS(SELECT 1 FROM bookmarks bx WHERE bx.post_id=p.id AND bx.user_id=?) AS bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.visibility='public'").bind(viewer?.id||"",viewer?.id||"",id).first();
+    if(!post)return json({ok:false,error:"Post not found or no longer public"},404,corsHeaders);
+    return json({ok:true,post},200,corsHeaders);
+   }
    const likeRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/like$/i);
    if(likeRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to like posts"},401,corsHeaders);
