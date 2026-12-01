@@ -287,7 +287,7 @@ function postCard(p){
   repost.addEventListener("click",async()=>{if(!currentUser){showAuth();return}repost.disabled=true;try{const d=await api("/api/posts/"+p.id+"/repost",{method:"POST",body:"{}"});p.reposted=d.reposted;repost.textContent=p.reposted?"✓":"⟳";repost.title=p.reposted?"Undo repost":"Repost";repost.setAttribute("aria-label",repost.title);repost.classList.toggle("reposted",p.reposted)}catch(x){alert(x.message)}finally{repost.disabled=false}});
   return a
 }
-async function renderPosts(endpoint){feed.replaceChildren(el("p","muted","Loading posts…"));try{const d=await api(endpoint);feed.replaceChildren();const items=d.posts||[];if(!items.length){feed.append(el("div","card empty-feed","No posts here yet. Be the first to share something."));return}items.forEach(p=>feed.append(postCard(p)))}catch(x){feed.replaceChildren(el("div","card empty-feed",x.message))}}
+async function renderPosts(endpoint){feed.classList.toggle("tiktok-home-feed",endpoint.includes("/api/feed"));feed.replaceChildren(el("p","muted","Loading posts…"));try{const d=await api(endpoint);feed.replaceChildren();const items=d.posts||[];if(!items.length){feed.append(el("div","card empty-feed","No posts here yet. Be the first to share something."));return}items.forEach(p=>{const card=postCard(p);if(p.media_key){card.classList.add("tiktok-media-post");card.classList.add(p.media_type==="video"?"tiktok-video-post":"tiktok-photo-post")}feed.append(card)})}catch(x){feed.replaceChildren(el("div","card empty-feed",x.message))}}
 async function openCreator(username){
  if(currentView!=="creator")viewHistory.push(currentView);
  currentView="creator";setNavActive(null);setPage("Creator profile","Discover and follow creators on TIKBOOK.");
