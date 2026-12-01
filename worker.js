@@ -1,5 +1,5 @@
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
-const corsHeaders = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PATCH, OPTIONS", "access-control-allow-headers": "Content-Type, Authorization", "access-control-max-age": "86400" };
+const corsHeaders = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS", "access-control-allow-headers": "Content-Type, Authorization", "access-control-max-age": "86400" };
 const encoder = new TextEncoder();
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
 const unhex = value => new Uint8Array(value.match(/.{2}/g).map(x => parseInt(x, 16)));
@@ -48,6 +48,7 @@ export default {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_verification_requests (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,creator_name TEXT NOT NULL,category TEXT NOT NULL,proof_url TEXT NOT NULL,statement TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (blocker_id TEXT NOT NULL,blocked_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(blocker_id,blocked_id),CHECK(blocker_id<>blocked_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
   if (["/", "/health", "/api/health"].includes(path)) {
    if (request.method !== "GET") return json({ ok:false, error:"Method not allowed" },405,corsHeaders);
@@ -59,6 +60,25 @@ export default {
   let stage = "request";
   try {
 
+   if(path==="/api/blocks"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage blocked accounts"},401,corsHeaders);
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,b.created_at FROM user_blocks b JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC").bind(user.id).all();
+    return json({ok:true,blocked:rows.results||[]},200,corsHeaders);
+   }
+   const blockRoute=path.match(/^\\/api\\/users\\/([a-f0-9-]+)\\/block$/i);
+   if(blockRoute&&(request.method==="POST"||request.method==="DELETE")){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage blocked accounts"},401,corsHeaders);
+    const targetId=blockRoute[1];if(targetId===user.id)return json({ok:false,error:"You cannot block your own account"},400,corsHeaders);
+    const target=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(targetId).first();if(!target)return json({ok:false,error:"Account not found"},404,corsHeaders);
+    if(request.method==="POST"){
+     await env.DB.prepare("INSERT OR IGNORE INTO user_blocks(blocker_id,blocked_id) VALUES(?,?)").bind(user.id,targetId).run();
+     await env.DB.prepare("DELETE FROM follows WHERE (follower_id=? AND followed_id=?) OR (follower_id=? AND followed_id=?)").bind(user.id,targetId,targetId,user.id).run();
+     await env.DB.prepare("DELETE FROM follow_requests WHERE (requester_id=? AND target_id=?) OR (requester_id=? AND target_id=?)").bind(user.id,targetId,targetId,user.id).run();
+     return json({ok:true,blocked:true},200,corsHeaders);
+    }
+    await env.DB.prepare("DELETE FROM user_blocks WHERE blocker_id=? AND blocked_id=?").bind(user.id,targetId).run();
+    return json({ok:true,blocked:false},200,corsHeaders);
+   }
    if(path==="/api/notifications"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view notifications"},401,corsHeaders);
     const rows=await env.DB.prepare("SELECT n.id,n.type,n.post_id,n.message,n.created_at,n.read_at,u.username,u.display_name AS actor_display_name FROM notifications n JOIN users u ON u.id=n.actor_id WHERE n.recipient_id=? ORDER BY n.created_at DESC LIMIT 100").bind(user.id).all();
@@ -179,7 +199,7 @@ export default {
    }
    if(path==="/api/conversations"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your inbox"},401,corsHeaders);
-    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT m.body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) AS unread_count FROM users u WHERE u.id<>? AND EXISTS(SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id)) ORDER BY last_message_at DESC LIMIT 100").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+    const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,u.is_verified,(SELECT m.body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL) AS unread_count FROM users u WHERE u.id<>? AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=u.id AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=u.id)) AND EXISTS(SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id)) ORDER BY last_message_at DESC LIMIT 100").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
     return json({ok:true,conversations:rows.results||[]},200,corsHeaders);
    }
    const messageRoute=path.match(/^\/api\/messages\/([a-z0-9_.-]{2,30})$/i);
