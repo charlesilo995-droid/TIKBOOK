@@ -58,6 +58,7 @@ export default {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_program_config (id INTEGER PRIMARY KEY CHECK(id=1),config_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS founder_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('featured_post','announcement')),post_id TEXT,title TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','queued')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(kind,post_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS announcement_reads (user_id TEXT NOT NULL,announcement_id TEXT NOT NULL,read_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,announcement_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_tickets (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,subject TEXT NOT NULL,category TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','resolved')),staff_reply TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
   await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
   if (["/", "/health", "/api/health"].includes(path)) {
@@ -284,6 +285,37 @@ export default {
     return json({ok:true,status},200,corsHeaders);
    }
 
+   if(path==="/api/support/tickets"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view support requests"},401,corsHeaders);
+    const rows=await env.DB.prepare("SELECT id,subject,category,message,status,staff_reply,created_at,updated_at FROM support_tickets WHERE user_id=? ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,tickets:rows.results||[]},200,corsHeaders);
+   }
+   if(path==="/api/support/tickets"&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to contact support"},401,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid support request"},400,corsHeaders)}
+    const subject=String(body.subject||"").trim().slice(0,120),category=String(body.category||"").trim(),message=String(body.message||"").trim().slice(0,3000);
+    if(subject.length<4||message.length<10||!["account","technical","safety","creator","other"].includes(category))return json({ok:false,error:"Add a subject, choose a category and write at least 10 characters."},400,corsHeaders);
+    const open=await env.DB.prepare("SELECT COUNT(*) AS count FROM support_tickets WHERE user_id=? AND status!='resolved'").bind(user.id).first();
+    if((open?.count||0)>=5)return json({ok:false,error:"You have 5 active support requests. Wait for a reply or resolution before opening another."},429,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO support_tickets(id,user_id,subject,category,message) VALUES(?,?,?,?,?)").bind(id,user.id,subject,category,message).run();
+    return json({ok:true,ticket:{id,subject,category,message,status:"open",staff_reply:"",created_at:new Date().toISOString()}},201,corsHeaders);
+   }
+   if(path==="/api/admin/support/tickets"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const rows=await env.DB.prepare("SELECT t.id,t.subject,t.category,t.message,t.status,t.staff_reply,t.created_at,t.updated_at,u.username,u.display_name FROM support_tickets t JOIN users u ON u.id=t.user_id ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,t.updated_at DESC LIMIT 100").all();
+    return json({ok:true,tickets:rows.results||[]},200,corsHeaders);
+   }
+   const supportReviewId=path.startsWith("/api/admin/support/tickets/")?path.slice("/api/admin/support/tickets/".length):"";
+   if(supportReviewId&&request.method==="PATCH"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid support update"},400,corsHeaders)}
+    const status=["open","in_progress","resolved"].includes(body.status)?body.status:null,reply=String(body.reply||"").trim().slice(0,3000);
+    if(!status)return json({ok:false,error:"Choose a valid ticket status."},400,corsHeaders);
+    const ticket=await env.DB.prepare("SELECT id,user_id FROM support_tickets WHERE id=?").bind(supportReviewId).first();if(!ticket)return json({ok:false,error:"Support request not found"},404,corsHeaders);
+    await env.DB.prepare("UPDATE support_tickets SET status=?,staff_reply=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,reply,supportReviewId).run();
+    await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),ticket.user_id,user.id,"support",null,status==="resolved"?"TIKBOOK support marked your request resolved":reply?"TIKBOOK support replied to your request":"TIKBOOK support updated your request").run();
+    return json({ok:true,status},200,corsHeaders);
+   }
    if(path==="/api/reports"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to report content"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid report"},400,corsHeaders)}
