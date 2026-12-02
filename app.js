@@ -368,7 +368,7 @@ async function openCreator(username){
     if(post.media_key&&post.media_type==="video"){const media=el("video","public-creator-tile-media");media.src=post.media_key;media.muted=true;media.playsInline=true;media.preload="metadata";tile.append(media);tile.append(el("span","public-creator-tile-kind","▶ Video"))}
     else if(post.media_key){const media=el("img","public-creator-tile-media");media.src=post.media_key;media.alt="Creator post";media.loading="lazy";media.decoding="async";tile.append(media)}
     else tile.append(el("span","public-creator-tile-text",(post.body||"Creator post").slice(0,130)));
-    tile.addEventListener("click",()=>{const dlg=el("dialog","post-dialog tiktok-post-dialog"),head=el("div","dialog-head"),close=el("button","close-dialog","×");head.append(el("strong","","Post by @"+p.username),close);close.addEventListener("click",()=>dlg.close());dlg.append(head,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal()});
+    tile.addEventListener("click",()=>{if(post.media_type==="video"){openCreatorVideoViewer(videos,post.id,p);return}const dlg=el("dialog","post-dialog tiktok-post-dialog"),head=el("div","dialog-head"),close=el("button","close-dialog","×");close.type="button";head.append(el("strong","","Post by @"+p.username),close);close.addEventListener("click",()=>dlg.close());dlg.append(head,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal()});
     grid.append(tile)
    })
   };
