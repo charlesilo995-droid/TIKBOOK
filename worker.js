@@ -888,6 +888,30 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS views FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND p.visibility='public' AND v.created_at>=datetime('now','-7 days')").bind(user.id).first();
     return json({ok:true,daily_views:daily.results||[],formats:formats.results||[],engaging_posts:engagement.results||[],views_last_7_days:recent?.views||0},200,corsHeaders);
    }
+   if(path==="/api/uploads/media"&&request.method==="POST"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
+    if(!env.IMAGEKIT_PRIVATE_KEY)return json({ok:false,error:"Media storage is not configured. Add IMAGEKIT_PRIVATE_KEY in Cloudflare Worker secrets."},503,corsHeaders);
+    let incoming;try{incoming=await request.formData()}catch{return json({ok:false,error:"Upload form was incomplete. Please choose the file again."},400,corsHeaders)}
+    const file=incoming.get("file");
+    if(!file||typeof file.arrayBuffer!=="function")return json({ok:false,error:"No photo or video was received. Choose a file and try again."},400,corsHeaders);
+    if(file.size<=0)return json({ok:false,error:"The selected file is empty. Choose another file."},400,corsHeaders);
+    if(file.size>25*1024*1024)return json({ok:false,error:"This file is larger than TIKBOOK's current 25 MB upload limit. Compress the video or choose a smaller file."},413,corsHeaders);
+    const originalName=String(file.name||"tikbook-media").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"tikbook-media";
+    const mime=String(file.type||"").toLowerCase(),isVideo=mime.startsWith("video/")||/\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(originalName),isImage=mime.startsWith("image/")||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif)$/i.test(originalName);
+    if(!isVideo&&!isImage)return json({ok:false,error:"Unsupported media format. Choose a photo or an MP4, MOV, WebM or M4V video."},415,corsHeaders);
+    const uploadForm=new FormData();uploadForm.append("file",file,originalName);uploadForm.append("fileName",originalName);uploadForm.append("folder","/tikbook");uploadForm.append("useUniqueFileName","true");
+    let response,textBody,result={};try{
+     response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",headers:{authorization:"Basic "+btoa(String(env.IMAGEKIT_PRIVATE_KEY).trim()+":")},body:uploadForm});
+     textBody=await response.text();try{result=JSON.parse(textBody)}catch{}
+    }catch(error){return json({ok:false,error:"TIKBOOK could not reach the media storage service. Check the connection and retry."},502,corsHeaders)}
+    if(!response.ok||!result.url){
+     const detail=String(result.message||result.help||result.error?.message||result.error||textBody||"No details returned").slice(0,360);
+     const requestId=response.headers.get("x-ik-requestId")||response.headers.get("x-imagekit-request-id")||"";
+     return json({ok:false,error:"ImageKit upload rejected (HTTP "+response.status+"): "+detail,requestId},502,corsHeaders);
+    }
+    return json({ok:true,mediaUrl:result.url,mediaType:isVideo?"video":"image",fileId:result.fileId||null,fileName:result.name||originalName},201,corsHeaders);
+   }
+
    if(path==="/api/uploads/imagekit-auth"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
     if(!env.IMAGEKIT_PRIVATE_KEY||!env.IMAGEKIT_PUBLIC_KEY||!env.IMAGEKIT_URL_ENDPOINT)return json({ok:false,error:"Image uploads are not configured yet. Add the three ImageKit settings in Cloudflare."},503,corsHeaders);
