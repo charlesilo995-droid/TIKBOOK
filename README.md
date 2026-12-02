@@ -8,6 +8,8 @@ This repository is the source-code and documentation home for TIKBOOK.
 
 - Frontend: `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `tikbook-icon.svg`
 - API backend: `worker.js` (synced from the deployed `tikbook-api` Worker on 2026-12-02)
+- Exact deployed frontend Worker bundle: `web-worker.js` (contains the same frontend assets as the separate source files; regenerate it whenever those files change)
+- Cloudflare deployment configuration: `wrangler.api.toml` and `wrangler.web.toml` (secret values are intentionally excluded)
 - Database schema: `database/schema.sql` and `database/migrations/0001_cloudflare_current_schema.sql` (schema-only snapshots from the live D1 database on 2026-12-02)
 - Ignore rules: `.gitignore` excludes local environment files, secrets and build output.
 
@@ -37,7 +39,7 @@ GitHub contains the application source code and schema definitions. It does **no
 1. Clone this repository and use the `main` branch.
 2. Configure a Cloudflare Worker named `tikbook-api` with the D1 binding `DB`, AI binding `AI`, and the required secret/config bindings. Set secrets through Cloudflare, not in source files.
 3. Apply reviewed database migrations only to a new or intentionally migrated database. The schema snapshots are not a command to overwrite production.
-4. Deploy the API Worker and frontend Worker separately. The frontend Worker is `tikbook-web`.
+4. Install Wrangler and deploy separately with `npx wrangler deploy --config wrangler.api.toml` and `npx wrangler deploy --config wrangler.web.toml`. Set `IMAGEKIT_PRIVATE_KEY` and `TIKBOOK_2FA_KEY` as Cloudflare secrets before deploying the API. The frontend Worker is `tikbook-web`.
 5. Keep uploaded media in ImageKit unless a separately planned media migration is performed.
 
 ## Current scope
