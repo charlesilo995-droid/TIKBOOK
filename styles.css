@@ -2101,3 +2101,11 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .tiktok-creator-video-card .post-media{width:100%!important;max-width:100%;height:min(70dvh,760px)!important;max-height:calc(100% - 150px)!important;min-height:180px!important;object-fit:contain!important;margin:8px auto!important}
 .tiktok-creator-video-card .post-head{color:#fff!important}.tiktok-creator-video-card .post-head small,.tiktok-creator-video-card .post-copy,.tiktok-creator-video-card .post-stats{color:#fff!important}
 @media(max-width:700px){.tiktok-creator-video-item{height:calc(100dvh - 58px);min-height:0}.tiktok-creator-video-card{padding:8px!important}.tiktok-creator-video-card .post-media{height:calc(100% - 150px)!important;max-height:calc(100% - 150px)!important;min-height:160px!important}}
+
+
+/* Official TIKBOOK Studio showcase shortcut in the Home feed */
+.tikbook-studio-feature{display:flex;align-items:center;gap:14px;padding:16px 18px;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--accent,#7650d8) 32%,var(--line,#34343c));background:linear-gradient(120deg,color-mix(in srgb,var(--accent,#7650d8) 18%,var(--panel,#17171d)),var(--panel,#17171d));}
+.tikbook-studio-mark{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:#111;color:#fff;font-size:25px;font-weight:900;border:2px solid #fff;box-shadow:3px 3px 0 #21d4e7,-3px -3px 0 #ff3c70;}
+.tikbook-studio-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.tikbook-studio-kicker{font-size:10px;letter-spacing:.13em;font-weight:850;color:var(--accent,#a98aff)}.tikbook-studio-copy strong{font-size:15px;color:var(--text,#fff)}.tikbook-studio-copy p{margin:0;font-size:12px;line-height:1.45;color:var(--muted,#a6a6b1)}
+.tikbook-studio-open{flex:0 0 auto;border:0;border-radius:999px;padding:10px 14px;background:var(--accent,#7650d8);color:#fff;font-size:12px;font-weight:800;cursor:pointer}.tikbook-studio-open:focus-visible{outline:3px solid var(--text,#fff);outline-offset:3px}
+@media(max-width:520px){.tikbook-studio-feature{gap:11px;padding:13px}.tikbook-studio-mark{width:42px;height:42px;flex-basis:42px}.tikbook-studio-copy p{font-size:11px}.tikbook-studio-open{padding:9px 11px;font-size:11px}}
