@@ -349,7 +349,7 @@ async function openCreator(username){
   const posts=d.posts||[],videos=posts.filter(x=>x.media_type==="video"),tabs=el("div","public-creator-tabs"),grid=el("div","public-creator-grid");
   const datasets=[["posts","▦","Posts",posts],["videos","▶","Videos",videos]];
   const openCreatorVideoViewer=(creatorVideos,postId,profile)=>{
-   const ordered=creatorVideos.slice().sort((a,b)=>Number(!!b.is_pinned)-Number(!!a.is_pinned)),initial=Math.max(0,creatorVideos.findIndex(item=>String(item.id)===String(postId)));
+   const ordered=creatorVideos.slice().sort((a,b)=>Number(!!b.is_pinned)-Number(!!a.is_pinned)),initial=Math.max(0,ordered.findIndex(item=>String(item.id)===String(postId)));
    const dlg=el("dialog","tiktok-creator-video-viewer"),head=el("div","tiktok-creator-viewer-head"),back=el("button","market-button","‹ Back to profile"),close=el("button","close-dialog","×"),scroller=el("div","tiktok-creator-video-scroll");
    back.type=close.type="button";back.addEventListener("click",()=>dlg.close());close.setAttribute("aria-label","Close creator videos");close.addEventListener("click",()=>dlg.close());head.append(back,el("strong","","@"+profile.username+" · Videos"),close);
    ordered.forEach((item,index)=>{const section=el("section","tiktok-creator-video-item");section.dataset.videoIndex=String(index);const card=postCard({...item,display_name:profile.display_name,username:profile.username,avatar_key:profile.avatar_key,is_verified:profile.is_verified});card.classList.add("tiktok-creator-video-card");const v=card.querySelector("video.post-media");if(v){v.controls=true;v.playsInline=true;v.preload=index===initial?"auto":"metadata";v.loop=true}section.append(card);scroller.append(section)});
