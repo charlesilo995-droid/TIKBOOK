@@ -2026,3 +2026,53 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 @media(prefers-reduced-motion:reduce){
  #feed.reels-page-feed{scroll-behavior:auto!important;scroll-snap-type:y proximity!important}
 }
+
+
+/* TIKBOOK appearance setting: persisted light theme with readable surfaces */
+:root[data-theme="light"]{
+ color-scheme:light;
+ --bg:#f4f5f8;--panel:#ffffff;--panel2:#eef0f5;--line:#dfe2e9;
+ --text:#171923;--muted:#626777;--surface:#ffffff;--surface-2:#f0f2f7;
+ --card-bg:#ffffff;--border-color:#dfe2e9;--accent:#7650d8;
+}
+:root[data-theme="light"] body{background:var(--bg)!important;color:var(--text)!important}
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .mobile-header,
+:root[data-theme="light"] .bottom-nav,
+:root[data-theme="light"] .app-header{background:#fff!important;color:#171923!important;border-color:#dfe2e9!important}
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .post-card,
+:root[data-theme="light"] .settings-row,
+:root[data-theme="light"] .settings-wrap .card,
+:root[data-theme="light"] .quick-navigation-dialog,
+:root[data-theme="light"] .profile-options-dialog{background:#fff!important;color:#171923!important;border-color:#dfe2e9!important}
+:root[data-theme="light"] .nav-link,
+:root[data-theme="light"] .quick-drawer-item,
+:root[data-theme="light"] .quick-drawer-settings,
+:root[data-theme="light"] .settings-action,
+:root[data-theme="light"] .settings-back{color:#242735!important}
+:root[data-theme="light"] .muted,
+:root[data-theme="light"] .settings-info small,
+:root[data-theme="light"] .quick-navigation-dialog>p{color:#626777!important}
+:root[data-theme="light"] input,
+:root[data-theme="light"] textarea,
+:root[data-theme="light"] select,
+:root[data-theme="light"] .market-input,
+:root[data-theme="light"] .founder-content-input,
+:root[data-theme="light"] .founder-content-select,
+:root[data-theme="light"] .founder-content-textarea{background:#fff!important;color:#171923!important;border-color:#cfd3dd!important}
+:root[data-theme="light"] dialog{background:#fff!important;color:#171923!important;border-color:#dfe2e9!important}
+:root[data-theme="light"] .welcome-row h1,
+:root[data-theme="light"] .section-heading h2,
+:root[data-theme="light"] .feed-heading h2,
+:root[data-theme="light"] .profile-post-heading,
+:root[data-theme="light"] .creator-profile h2,
+:root[data-theme="light"] .nav-link,
+:root[data-theme="light"] .post-author strong,
+:root[data-theme="light"] .settings-row strong,
+:root[data-theme="light"] .profile-menu-option strong{color:#171923!important}
+:root[data-theme="light"] .support-subject,
+:root[data-theme="light"] .support-category,
+:root[data-theme="light"] .support-message,
+:root[data-theme="light"] .support-reply,
+:root[data-theme="light"] .support-status{background:#fff!important;color:#171923!important;border-color:#cfd3dd!important}
