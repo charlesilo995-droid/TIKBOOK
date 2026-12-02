@@ -348,6 +348,16 @@ async function openCreator(username){
   wrap.append(identity);
   const posts=d.posts||[],videos=posts.filter(x=>x.media_type==="video"),tabs=el("div","public-creator-tabs"),grid=el("div","public-creator-grid");
   const datasets=[["posts","▦","Posts",posts],["videos","▶","Videos",videos]];
+  const openCreatorVideoViewer=(creatorVideos,postId,profile)=>{
+   const ordered=creatorVideos.slice().sort((a,b)=>Number(!!b.is_pinned)-Number(!!a.is_pinned)),initial=Math.max(0,creatorVideos.findIndex(item=>String(item.id)===String(postId)));
+   const dlg=el("dialog","tiktok-creator-video-viewer"),head=el("div","tiktok-creator-viewer-head"),back=el("button","market-button","‹ Back to profile"),close=el("button","close-dialog","×"),scroller=el("div","tiktok-creator-video-scroll");
+   back.type=close.type="button";back.addEventListener("click",()=>dlg.close());close.setAttribute("aria-label","Close creator videos");close.addEventListener("click",()=>dlg.close());head.append(back,el("strong","","@"+profile.username+" · Videos"),close);
+   ordered.forEach((item,index)=>{const section=el("section","tiktok-creator-video-item");section.dataset.videoIndex=String(index);const card=postCard({...item,display_name:profile.display_name,username:profile.username,avatar_key:profile.avatar_key,is_verified:profile.is_verified});card.classList.add("tiktok-creator-video-card");const v=card.querySelector("video.post-media");if(v){v.controls=true;v.playsInline=true;v.preload=index===initial?"auto":"metadata";v.loop=true}section.append(card);scroller.append(section)});
+   dlg.append(head,scroller);document.body.append(dlg);
+   const sync=()=>{const sections=[...scroller.querySelectorAll(".tiktok-creator-video-item")],bounds=scroller.getBoundingClientRect();let active=null,best=0;sections.forEach(section=>{const r=section.getBoundingClientRect(),fraction=Math.max(0,Math.min(r.bottom,bounds.bottom)-Math.max(r.top,bounds.top))/Math.max(1,Math.min(r.height,scroller.clientHeight));if(fraction>best){best=fraction;active=section}});sections.forEach(section=>{const v=section.querySelector("video");if(v){if(section===active&&best>=.65)v.play().catch(()=>{});else v.pause()}})};
+   const observer="IntersectionObserver" in window?new IntersectionObserver(sync,{root:scroller,threshold:[0,.25,.5,.65,.85,1]}):null;scroller.querySelectorAll(".tiktok-creator-video-item").forEach(section=>observer?.observe(section));scroller.addEventListener("scroll",sync,{passive:true});
+   dlg.addEventListener("close",()=>{observer?.disconnect();scroller.querySelectorAll("video").forEach(v=>v.pause());dlg.remove()},{once:true});dlg.addEventListener("cancel",event=>{event.preventDefault();dlg.close()});dlg.showModal();requestAnimationFrame(()=>{scroller.querySelector('[data-video-index="'+initial+'"]')?.scrollIntoView({block:"start"});sync()});
+  };
   const showTab=key=>{
    tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.publicTab===key));
    grid.replaceChildren();
@@ -547,13 +557,14 @@ async function renderReels(){
     sound.addEventListener("click",()=>{video.muted=!video.muted;sound.textContent=video.muted?"♫":"♪";sound.setAttribute("aria-label",video.muted?"Unmute video":"Mute video");sound.title=video.muted?"Unmute video":"Mute video";if(!video.muted)video.play().catch(()=>{})});
     media?.append(sound);
     if("IntersectionObserver" in window){
-     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-      if(entry.isIntersecting&&entry.intersectionRatio>=.6){video.play().catch(()=>{});if(video.currentTime>=video.duration)video.currentTime=0}
-      else video.pause()
-     }),{threshold:[0,.25,.5,.72,1]});
+     const observer=new IntersectionObserver(()=>{
+      const bounds=feed.getBoundingClientRect(),cards=[...list.querySelectorAll(".reel-card-pro")];
+      let active=null,best=0;
+      cards.forEach(item=>{const r=item.getBoundingClientRect(),visible=Math.max(0,Math.min(r.bottom,bounds.bottom)-Math.max(r.top,bounds.top)),ratio=visible/Math.max(1,Math.min(r.height,feed.clientHeight||r.height));if(ratio>best){best=ratio;active=item}});
+      cards.forEach(item=>{const v=item.querySelector("video.reel-video-pro");if(!v)return;if(item===active&&best>=.68){if(v.ended)v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
+     },{root:feed,threshold:[0,.25,.5,.68,.85,1]});
      observer.observe(card);observers.push(observer)
     }
-   }
    const author=card.querySelector(".post-head");if(author)author.classList.add("reel-author-head");
    const actions=card.querySelector(".post-actions");if(actions)actions.classList.add("reel-actions-pro");
    list.append(card)
@@ -711,7 +722,7 @@ async function renderProfile(){
     else tile.append(el("span","tiktok-tile-text",post.body||"A creator post"));
     if(post.is_pinned){const pinnedTag=el("span","tiktok-pinned-label","📌 PINNED");tile.append(pinnedTag)}
     const overlay=el("span","tiktok-tile-overlay");overlay.append(el("span","",post.media_type==="video"?"▶ Video":"▧ Post"),el("strong","","♥ "+String(post.like_count||0)));tile.append(overlay);
-    tile.addEventListener("click",()=>{const dlg=el("dialog","post-dialog tiktok-post-dialog tiktok-video-viewer"),head=el("div","dialog-head"),back=el("button","market-button","‹ Back to profile"),close=el("button","close-dialog","×");back.type=close.type="button";back.addEventListener("click",()=>dlg.close());close.setAttribute("aria-label","Close video and return to profile");close.addEventListener("click",()=>dlg.close());head.append(back,el("strong","","Creator video"),close);dlg.append(head,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>{const v=dlg.querySelector("video");if(v)v.pause();dlg.remove()},{once:true});dlg.addEventListener("cancel",e=>{e.preventDefault();dlg.close()});dlg.showModal();const openedVideo=dlg.querySelector("video");if(openedVideo){openedVideo.controls=true;openedVideo.playsInline=true;openedVideo.preload="auto";openedVideo.play().catch(()=>{})}});if(currentUser&&currentUser.username===p.username){const pin=el("button","tiktok-pin-toggle",post.is_pinned?"📌 Unpin":"📌 Pin");pin.type="button";pin.addEventListener("click",async e=>{e.stopPropagation();pin.disabled=true;try{await api("/api/posts/"+encodeURIComponent(post.id)+"/pin",{method:"POST",body:"{}"});await renderProfile()}catch(x){alert(x.message);pin.disabled=false}});tile.append(pin)}
+    tile.addEventListener("click",()=>{if(post.media_type==="video")openCreatorVideoViewer(videos,post.id,p);else{const dlg=el("dialog","post-dialog tiktok-post-dialog tiktok-video-viewer"),head=el("div","dialog-head"),close=el("button","close-dialog","×");close.type="button";close.addEventListener("click",()=>dlg.close());head.append(el("strong","","Creator post"),close);dlg.append(head,postCard({...post,display_name:p.display_name,username:p.username,avatar_key:p.avatar_key,is_verified:p.is_verified}));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal()}});if(currentUser&&currentUser.username===p.username){const pin=el("button","tiktok-pin-toggle",post.is_pinned?"📌 Unpin":"📌 Pin");pin.type="button";pin.addEventListener("click",async e=>{e.stopPropagation();pin.disabled=true;try{await api("/api/posts/"+encodeURIComponent(post.id)+"/pin",{method:"POST",body:"{}"});await renderProfile()}catch(x){alert(x.message);pin.disabled=false}});tile.append(pin)}
     tile.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tile.click()}});
     grid.append(tile)
    })
