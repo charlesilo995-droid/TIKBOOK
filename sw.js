@@ -3,7 +3,7 @@ self.addEventListener("activate",event=>{event.waitUntil((async()=>{const keys=a
 self.addEventListener("notificationclick",event=>{event.notification.close();event.waitUntil((async()=>{const list=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const client of list){if("focus" in client)return client.focus()}if(self.clients.openWindow)return self.clients.openWindow("/")})())});
 self.addEventListener("push",event=>{let data={title:"TIKBOOK",body:"You have new activity."};try{if(event.data)data={...data,...event.data.json()}}catch{}event.waitUntil(self.registration.showNotification(data.title||"TIKBOOK",{body:data.body||"You have new activity.",icon:"/favicon.ico",badge:"/favicon.ico",data:{url:data.url||"/"}}))});
 
-const TIKBOOK_CACHE="tikbook-shell-v2";
+const TIKBOOK_CACHE="tikbook-shell-v3";
 self.addEventListener("fetch",event=>{
  const request=event.request;if(request.method!=="GET")return;
  const url=new URL(request.url);if(url.origin!==self.location.origin)return;
