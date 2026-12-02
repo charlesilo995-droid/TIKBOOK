@@ -2129,3 +2129,13 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .studio-showcase-art span:first-child{position:absolute;top:7px;right:13px;font-size:18px}.studio-showcase-art span:last-child{position:absolute;bottom:6px;left:12px;font-size:16px}
 .studio-showcase-copy{min-width:0;max-width:470px}.studio-showcase-copy .eyebrow{margin:0 0 6px;color:#ff9abb}.studio-showcase-copy h2{font-size:19px;letter-spacing:-.4px;margin:0 0 6px}.studio-showcase-copy p:not(.eyebrow){margin:0 0 11px;color:#c4bdca;font-size:11px;line-height:1.55}.studio-showcase-link{display:inline-flex;align-items:center;gap:8px;color:#ff91b2;text-decoration:none;font-size:11px;font-weight:750}.studio-showcase-link:hover{text-decoration:underline}.studio-showcase-tag{margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #76506c;border-radius:999px;padding:5px 8px;color:#ffc1d4;font-size:8px;font-weight:800;letter-spacing:.8px}
 @media(max-width:700px){.studio-showcase{gap:12px;min-height:132px;margin:-5px 0 21px;padding:14px}.studio-showcase-art{width:64px;height:64px;border-radius:17px;font-size:23px}.studio-showcase-art span:nth-child(2){left:24px;top:21px;font-size:21px}.studio-showcase-art span:first-child{top:4px;right:9px;font-size:14px}.studio-showcase-art span:last-child{bottom:3px;left:8px;font-size:13px}.studio-showcase-copy h2{font-size:15px}.studio-showcase-copy p:not(.eyebrow){font-size:10px}.studio-showcase-tag{position:absolute;right:12px;top:10px;font-size:7px;padding:4px 6px}.studio-showcase-copy .eyebrow{padding-right:76px;font-size:8px}}
+
+/* Private TIKBOOK Studio showcase controls */
+.studio-account-panel{display:grid;gap:12px;padding:18px;border:1px solid var(--line);background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel))}
+.studio-account-kicker{font-size:10px;font-weight:900;letter-spacing:.13em;color:var(--accent)}
+.studio-account-panel h2{margin:0;font-size:20px}.studio-account-panel>p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.studio-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.studio-account-stat{display:grid;gap:3px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface,var(--panel))}
+.studio-account-stat strong{font-size:19px;font-weight:900}.studio-account-stat small{font-size:10px;color:var(--muted)}
+.studio-account-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.studio-account-panel{padding:14px}.studio-account-stats{gap:6px}.studio-account-stat{padding:9px}.studio-account-stat strong{font-size:17px}}
