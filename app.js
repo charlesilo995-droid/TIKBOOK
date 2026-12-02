@@ -565,6 +565,7 @@ async function renderReels(){
      },{root:feed,threshold:[0,.25,.5,.68,.85,1]});
      observer.observe(card);observers.push(observer)
     }
+   }
    const author=card.querySelector(".post-head");if(author)author.classList.add("reel-author-head");
    const actions=card.querySelector(".post-actions");if(actions)actions.classList.add("reel-actions-pro");
    list.append(card)
