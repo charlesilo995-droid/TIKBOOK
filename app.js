@@ -9,6 +9,19 @@ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();def
 window.addEventListener("appinstalled",()=>{trackReferralEvent("install");deferredInstallPrompt=null});
 const dialog=document.getElementById("post-dialog"),form=document.getElementById("post-form"),postText=document.getElementById("post-text"),feed=document.getElementById("feed"),authDialog=document.getElementById("auth-dialog"),loginForm=document.getElementById("login-form"),registerForm=document.getElementById("register-form");
 let currentUser=null,currentView="home";
+const TIKBOOK_THEME_KEY="tikbook_appearance";
+function applyTikbookTheme(theme){
+ const selected=theme==="light"?"light":"dark";
+ document.documentElement.dataset.theme=selected;
+ try{localStorage.setItem(TIKBOOK_THEME_KEY,selected)}catch{}
+ return selected;
+}
+function toggleTikbookTheme(){
+ const next=document.documentElement.dataset.theme==="light"?"dark":"light";
+ return applyTikbookTheme(next);
+}
+try{applyTikbookTheme(localStorage.getItem(TIKBOOK_THEME_KEY)||"dark")}catch{applyTikbookTheme("dark")}
+
 let tikbookSwRegistration=null;if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").then(reg=>{tikbookSwRegistration=reg}).catch(()=>{})}
 function getToken(){try{return localStorage.getItem(TOKEN_KEY)}catch{return null}}function setToken(t){try{localStorage.setItem(TOKEN_KEY,t)}catch{}}function clearToken(){try{localStorage.removeItem(TOKEN_KEY)}catch{}}
 const apiGetCache=new Map(),apiGetPending=new Map();
@@ -561,7 +574,7 @@ function openQuickDrawer(){
   ["CREATOR", [["◉","My profile","profile"],["✦","Creator analytics","analytics"],["♫","Sound library","sounds"],["▧","Marketplace","marketplace"],["?","Help & support","support"]]]
  ];
  sections.forEach(([title,items])=>{d.append(el("h3","quick-drawer-section-title",title));const grid=el("div","quick-drawer-grid");items.forEach(([icon,label,view])=>{const b=el("button","quick-drawer-item");b.type="button";b.append(el("span","quick-drawer-icon",icon),el("span","",label));b.addEventListener("click",()=>{d.close();if(view==="create"){document.getElementById("composer-open")?.click()}else navigateView(view)});grid.append(b)});d.append(grid)});
- const foot=el("button","quick-drawer-settings","⚙  Settings and privacy");foot.type="button";foot.onclick=()=>{d.close();navigateView("settings")};d.append(foot);
+ const foot=el("button","quick-drawer-settings","⚙  Settings and privacy");foot.type="button";foot.onclick=()=>{d.close();navigateView("settings")};d.append(foot);const themeButton=el("button","quick-drawer-settings theme-menu-toggle");themeButton.type="button";const updateThemeLabel=()=>{const light=document.documentElement.dataset.theme==="light";themeButton.textContent=(light?"☾  Switch to dark mode":"☀  Switch to light mode")};updateThemeLabel();themeButton.addEventListener("click",()=>{toggleTikbookTheme();updateThemeLabel()});d.append(themeButton);
  document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});
  let start=null;const reset=()=>{d.classList.remove("dragging");d.style.transform="";start=null};
  d.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")start={x:e.clientX,y:e.clientY,active:false}},{passive:true});
