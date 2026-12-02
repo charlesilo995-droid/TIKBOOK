@@ -28,7 +28,21 @@ async function verifyPassword(password, stored) {
   return actual.hash === expected;
 }
 function publicUser(row) {
-  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, coverUrl: row.cover_url || null, creatorCategory: row.creator_category || "", websiteUrl: row.website_url || "", instagramUrl: row.instagram_url || "", tiktokUrl: row.tiktok_url || "", youtubeUrl: row.youtube_url || "", isVerified: Boolean(row.is_verified), createdAt: row.created_at, accountVisibility: row.account_visibility || "public", sellerEnabled: Boolean(row.seller_enabled) };
+  const accountType = ['personal','creator','business'].includes(row.account_type) ? row.account_type : 'personal';
+  return { id: row.id, email: row.email, username: row.username, displayName: row.display_name, bio: row.bio || "", avatarKey: row.avatar_key || null, coverUrl: row.cover_url || null, creatorCategory: row.creator_category || "", websiteUrl: row.website_url || "", instagramUrl: row.instagram_url || "", tiktokUrl: row.tiktok_url || "", youtubeUrl: row.youtube_url || "", isVerified: Boolean(row.is_verified), createdAt: row.created_at, accountVisibility: row.account_visibility || "public", sellerEnabled: Boolean(row.seller_enabled), accountType, contactEmail: row.contact_email || "" };
+}
+async function ensureLoginActivityTable(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_activity (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,activity TEXT NOT NULL,device_label TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+function loginDeviceLabel(request){
+ const ua=String(request.headers.get("user-agent")||"").slice(0,500);
+ const device=/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iPhone/iPad":/Windows/i.test(ua)?"Windows":/Macintosh|Mac OS/i.test(ua)?"Mac":/Linux/i.test(ua)?"Linux":"Unknown device";
+ const browser=/Edg/i.test(ua)?"Edge":/Chrome/i.test(ua)&&!/Edg/i.test(ua)?"Chrome":/Firefox/i.test(ua)?"Firefox":/Safari/i.test(ua)&&!/Chrome/i.test(ua)?"Safari":"Browser";
+ return device+" · "+browser;
+}
+async function recordLoginActivity(env,request,userId,activity){
+ await ensureLoginActivityTable(env);
+ await env.DB.prepare("INSERT INTO login_activity(id,user_id,activity,device_label) VALUES(?,?,?,?)").bind(crypto.randomUUID(),userId,activity,loginDeviceLabel(request)).run();
 }
 async function createSession(env, userId) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -41,12 +55,25 @@ async function authenticatedUser(request, env) {
   const match = (request.headers.get("authorization") || "").match(/^Bearer\s+([a-f0-9]{64})$/i);
   if (!match) return null;
   const tokenHash = await digest(match[1]);
-  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.cover_url, u.creator_category, u.website_url, u.instagram_url, u.tiktok_url, u.youtube_url, u.is_verified, u.created_at, u.account_visibility, u.seller_enabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
+  return await env.DB.prepare("SELECT u.id, u.email, u.username, u.display_name, u.bio, u.avatar_key, u.cover_url, u.creator_category, u.website_url, u.instagram_url, u.tiktok_url, u.youtube_url, u.is_verified, u.created_at, u.account_visibility, u.seller_enabled, u.account_type, u.contact_email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
 }
 export default {
+ async scheduled(controller, env, ctx) {
+  const due=await env.DB.prepare("SELECT id,owner_id,caption,video_url FROM auto_content_queue WHERE status='scheduled' AND datetime(scheduled_at)<=datetime('now') ORDER BY scheduled_at ASC LIMIT 20").all();
+  for(const item of (due.results||[])){
+   const claim=await env.DB.prepare("UPDATE auto_content_queue SET status='publishing' WHERE id=? AND status='scheduled'").bind(item.id).run();
+   if(!claim.meta||claim.meta.changes!==1)continue;
+   try{const postId=crypto.randomUUID();await env.DB.prepare("INSERT INTO posts(id,user_id,body,media_key,media_type,visibility,comment_permission) VALUES(?,?,?,?,?,'public','everyone')").bind(postId,item.owner_id,item.caption,item.video_url,"video").run();await env.DB.prepare("UPDATE auto_content_queue SET status='published',post_id=?,published_at=CURRENT_TIMESTAMP WHERE id=? AND status='publishing'").bind(postId,item.id).run();}
+   catch(error){console.error('AUTO_PUBLISH_FAILED',item.id,error?.message||error);await env.DB.prepare("UPDATE auto_content_queue SET status='scheduled' WHERE id=? AND status='publishing'").bind(item.id).run();}
+  }
+ },
  async fetch(request, env) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  const userCols = await env.DB.prepare("PRAGMA table_info(users)").all();
+  const userColNames = (userCols.results || []).map(c => c.name);
+  if (!userColNames.includes("account_type")) await env.DB.prepare("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'personal'").run();
+  if (!userColNames.includes("contact_email")) await env.DB.prepare("ALTER TABLE users ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS creator_verification_requests (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,creator_name TEXT NOT NULL,category TEXT NOT NULL,proof_url TEXT NOT NULL,statement TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (blocker_id TEXT NOT NULL,blocked_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(blocker_id,blocked_id),CHECK(blocker_id<>blocked_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_views (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, viewer_key TEXT NOT NULL, watch_seconds INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(post_id,viewer_key))").run();
@@ -59,7 +86,7 @@ export default {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS founder_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('featured_post','announcement')),post_id TEXT,title TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','queued')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(kind,post_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS announcement_reads (user_id TEXT NOT NULL,announcement_id TEXT NOT NULL,read_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,announcement_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_tickets (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,subject TEXT NOT NULL,category TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','resolved')),staff_reply TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-  const draftProgram={status:"draft",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
+  const draftProgram={status:"pending_review",minFollowers:1000,minViews30Days:10000,minPublicPosts:10,minAccountAgeDays:30,requireVerified:false};
   await env.DB.prepare("INSERT OR IGNORE INTO creator_program_config(id,config_json) VALUES(1,?)").bind(JSON.stringify(draftProgram)).run();
   if (["/", "/health", "/api/health"].includes(path)) {
    if (request.method !== "GET") return json({ ok:false, error:"Method not allowed" },405,corsHeaders);
@@ -138,7 +165,7 @@ export default {
    const bookmarkRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/bookmark$/i);
    if(bookmarkRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to save posts"},401,corsHeaders);
-    const postId=bookmarkRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
+    const postId=bookmarkRoute[1];if(!(await canViewPostForInteraction(postId,user.id)))return json({ok:false,error:"Post not found or unavailable"},404,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 AS yes FROM bookmarks WHERE user_id=? AND post_id=?").bind(user.id,postId).first();
     if(prior)await env.DB.prepare("DELETE FROM bookmarks WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else await env.DB.prepare("INSERT INTO bookmarks(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();
     const saveCount=await env.DB.prepare("SELECT COUNT(*) AS count FROM bookmarks WHERE post_id=?").bind(postId).first();
@@ -147,9 +174,9 @@ export default {
    const repostRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/repost$/i);
    if(repostRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to repost"},401,corsHeaders);
-    const postId=repostRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
+    const postId=repostRoute[1];if(!(await canViewPostForInteraction(postId,user.id)))return json({ok:false,error:"Post not found or unavailable"},404,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 AS yes FROM reposts WHERE user_id=? AND post_id=?").bind(user.id,postId).first();
-    if(prior)await env.DB.prepare("DELETE FROM reposts WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else await env.DB.prepare("INSERT INTO reposts(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();
+    if(prior)await env.DB.prepare("DELETE FROM reposts WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else {await env.DB.prepare("INSERT INTO reposts(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();const owner=await env.DB.prepare("SELECT user_id FROM posts WHERE id=?").bind(postId).first();if(owner&&owner.user_id!==user.id)await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),owner.user_id,user.id,"repost",postId,"reposted your post").run();}
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM reposts WHERE post_id=?").bind(postId).first();
     return json({ok:true,reposted:!prior,repostCount:count.count},200,corsHeaders);
    }
@@ -185,7 +212,7 @@ export default {
     const user=await authenticatedUser(request,env); if(!user)return json({ok:false,error:"Sign in to publish a post"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
     const content=String(body.body||"").trim(),mediaKey=String(body.mediaUrl||"").trim(),mediaType=body.mediaType==="video"?"video":body.mediaType==="image"?"image":null,location=String(body.location||"").trim().slice(0,80),soundUrl=String(body.soundUrl||"").trim(); if(soundUrl&&!soundUrl.startsWith("https://"))return json({ok:false,error:"Sound must be a secure HTTPS audio link"},400,corsHeaders); if(content.length>2000||(!content&&!mediaKey))return json({ok:false,error:"Add text or media; text limit is 2,000 characters"},400,corsHeaders); if(mediaKey&&(!mediaKey.startsWith("https://")||!mediaType))return json({ok:false,error:"Media must be an HTTPS URL with image or video selected"},400,corsHeaders);
-    const id=crypto.randomUUID(); await env.DB.prepare("INSERT INTO posts (id,user_id,body,location,media_key,media_type,sound_url,visibility) VALUES (?,?,?,?,?,?,?, 'public')").bind(id,user.id,content,location||null,mediaKey||null,mediaType,soundUrl||null).run();
+    const id=crypto.randomUUID(); const commentPermission=["everyone","following","off"].includes(body.commentPermission)?body.commentPermission:"everyone"; await env.DB.prepare("INSERT INTO posts (id,user_id,body,location,media_key,media_type,sound_url,visibility,comment_permission) VALUES (?,?,?,?,?,?,?, 'public',?)").bind(id,user.id,content,location||null,mediaKey||null,mediaType,soundUrl||null,commentPermission).run();
     await createMentionNotifications(env,content,user.id,id,"mentioned you in a post");
     const tags=[...new Set((content.match(/#[a-z0-9_]{2,40}/gi)||[]).map(x=>x.slice(1).toLowerCase()))].slice(0,10);
     for(const tag of tags){await env.DB.prepare("INSERT OR IGNORE INTO hashtags(id,tag) VALUES(?,?)").bind(crypto.randomUUID(),tag).run();const found=await env.DB.prepare("SELECT id FROM hashtags WHERE tag=?").bind(tag).first();if(found)await env.DB.prepare("INSERT OR IGNORE INTO post_hashtags(post_id,hashtag_id) VALUES(?,?)").bind(id,found.id).run();}
@@ -199,26 +226,71 @@ export default {
     if(!post)return json({ok:false,error:"Post not found or no longer public"},404,corsHeaders);
     return json({ok:true,post},200,corsHeaders);
    }
-   const likeRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/like$/i);
+   const canViewPostForInteraction=async(postId,viewerId)=>{
+    const post=await env.DB.prepare("SELECT p.user_id,p.visibility,p.comment_permission,u.account_visibility FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(postId).first();
+    if(!post)return false;
+    if(post.user_id===viewerId)return true;
+    if(post.visibility!=="public"||post.account_visibility==="only_me")return false;
+    const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,post.user_id,post.user_id,viewerId).first();
+    if(blocked)return false;
+    if(post.account_visibility==="private"){
+      const follows=await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewerId,post.user_id).first();
+      if(!follows)return false;
+    }
+    return true;
+   };
+      const likeRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/like$/i);
    if(likeRoute&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to like posts"},401,corsHeaders);
-    const postId=likeRoute[1],exists=await env.DB.prepare("SELECT 1 AS yes FROM posts WHERE id=?").bind(postId).first();if(!exists)return json({ok:false,error:"Post not found"},404,corsHeaders);
+    const postId=likeRoute[1];if(!(await canViewPostForInteraction(postId,user.id)))return json({ok:false,error:"Post not found or unavailable"},404,corsHeaders);
     const prior=await env.DB.prepare("SELECT 1 AS yes FROM likes WHERE user_id=? AND post_id=?").bind(user.id,postId).first();
     if(prior)await env.DB.prepare("DELETE FROM likes WHERE user_id=? AND post_id=?").bind(user.id,postId).run();else {await env.DB.prepare("INSERT INTO likes(user_id,post_id) VALUES(?,?)").bind(user.id,postId).run();const owner=await env.DB.prepare("SELECT user_id FROM posts WHERE id=?").bind(postId).first();if(owner&&owner.user_id!==user.id)await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),owner.user_id,user.id,"like",postId,"liked your post").run();}
     const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM likes WHERE post_id=?").bind(postId).first();
     return json({ok:true,liked:!prior,likeCount:count.count},200,corsHeaders);
    }
    const commentsRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/comments$/i);
-   if(commentsRoute&&request.method==="GET"){
-    const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,u.username,u.display_name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at ASC LIMIT 100").bind(commentsRoute[1]).all();
-    return json({ok:true,comments:rows.results||[]},200,corsHeaders);
-   }
-   if(commentsRoute&&request.method==="POST"){
-    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to comment"},401,corsHeaders);
+   if(commentsRoute&&(request.method==="GET"||request.method==="POST")){
+    const viewer=await authenticatedUser(request,env);
+    const post=await env.DB.prepare("SELECT p.user_id,p.visibility,u.account_visibility FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(commentsRoute[1]).first();
+    if(!post)return json({ok:false,error:"Post not found"},404,corsHeaders);
+    const isOwner=!!viewer&&viewer.id===post.user_id;
+    let canComment=post.comment_permission!=="off"&&(post.comment_permission!=="following"||isOwner);
+    if(!isOwner&&post.comment_permission==="following"){const followsCreator=!!viewer&&!!(await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,post.user_id).first());canComment=followsCreator;}
+    if(!isOwner){
+     if(post.visibility!=="public"||post.account_visibility==="only_me")return json({ok:false,error:"Comments are unavailable for this post"},404,corsHeaders);
+     if(viewer){
+      const blocked=await env.DB.prepare("SELECT 1 FROM user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,post.user_id,post.user_id,viewer.id).first();
+      if(blocked)return json({ok:false,error:"Comments are unavailable for this post"},404,corsHeaders);
+      if(post.account_visibility==="private"){
+       const follows=await env.DB.prepare("SELECT 1 FROM follows WHERE follower_id=? AND followed_id=?").bind(viewer.id,post.user_id).first();
+       if(!follows)return json({ok:false,error:"Follow this private account to view comments"},403,corsHeaders);
+      }
+     }else if(post.account_visibility!=="public")return json({ok:false,error:"Sign in and follow this private account to view comments"},403,corsHeaders);
+    }
+    if(request.method==="GET"){
+     const rows=await env.DB.prepare("SELECT c.id,c.body,c.user_id,c.created_at,u.username,u.display_name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at ASC LIMIT 100").bind(commentsRoute[1]).all();
+     return json({ok:true,comments:rows.results||[],commentPermission:post.comment_permission||"everyone",canComment},200,corsHeaders);
+    }
+    if(!viewer)return json({ok:false,error:"Sign in to comment"},401,corsHeaders);
+    if(!canComment)return json({ok:false,error:post.comment_permission==="off"?"The creator has turned comments off":"Only people who follow this creator can comment"},403,corsHeaders);
+    const user=viewer;
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid JSON body"},400,corsHeaders)}
     const content=String(body.body||"").trim();if(!content||content.length>1000)return json({ok:false,error:"Comment must contain 1–1,000 characters"},400,corsHeaders);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS count FROM comments WHERE user_id=? AND datetime(created_at)>=datetime('now','-1 minute')").bind(user.id).first();if(Number(recent?.count||0)>=8)return json({ok:false,error:"You are commenting too quickly. Please wait a minute before commenting again."},429,corsHeaders);
+    const duplicate=await env.DB.prepare("SELECT 1 FROM comments WHERE post_id=? AND user_id=? AND lower(trim(body))=lower(?) AND datetime(created_at)>=datetime('now','-5 minutes') LIMIT 1").bind(commentsRoute[1],user.id,content).first();if(duplicate)return json({ok:false,error:"You already posted this comment. Try adding something new."},429,corsHeaders);
+    const last=await env.DB.prepare("SELECT created_at FROM comments WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();if(last&&Date.now()-new Date(last.created_at+"Z").getTime()<2000)return json({ok:false,error:"Please wait a moment before sending another comment."},429,corsHeaders);
     const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO comments(id,post_id,user_id,body) VALUES(?,?,?,?)").bind(id,commentsRoute[1],user.id,content).run();const owner=await env.DB.prepare("SELECT user_id FROM posts WHERE id=?").bind(commentsRoute[1]).first();if(owner&&owner.user_id!==user.id)await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),owner.user_id,user.id,"comment",commentsRoute[1],"commented on your post").run();await createMentionNotifications(env,content,user.id,commentsRoute[1],"mentioned you in a comment");
     return json({ok:true,comment:{id,body:content,username:user.username,display_name:user.display_name}},201,corsHeaders);
+   }
+   const deleteCommentRoute=path.match(/^\/api\/comments\/([a-f0-9-]+)$/i);
+   if(deleteCommentRoute&&request.method==="DELETE"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage comments"},401,corsHeaders);
+    const comment=await env.DB.prepare("SELECT c.id,c.post_id,c.user_id,p.user_id AS post_owner_id FROM comments c JOIN posts p ON p.id=c.post_id WHERE c.id=?").bind(deleteCommentRoute[1]).first();
+    if(!comment)return json({ok:false,error:"Comment not found"},404,corsHeaders);
+    if(comment.user_id!==user.id&&comment.post_owner_id!==user.id)return json({ok:false,error:"Only the comment author or post owner can remove this comment"},403,corsHeaders);
+    await env.DB.prepare("DELETE FROM comments WHERE id=?").bind(comment.id).run();
+    const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM comments WHERE post_id=?").bind(comment.post_id).first();
+    return json({ok:true,deleted:true,postId:comment.post_id,commentCount:count?.count||0},200,corsHeaders);
    }
    if(path==="/api/conversations"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your inbox"},401,corsHeaders);
@@ -257,13 +329,40 @@ export default {
    if(path==="/api/verification/me"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to request verification"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
-    const creatorName=String(body.creatorName||"").trim().slice(0,100),category=String(body.category||"").trim().slice(0,50),proofUrl=String(body.proofUrl||"").trim(),statement=String(body.statement||"").trim().slice(0,1000);
-    if(creatorName.length<2||category.length<2||!/^https:\/\//i.test(proofUrl)||proofUrl.length>500||statement.length<30)return json({ok:false,error:"Enter your public creator name, category, a valid HTTPS proof link, and at least 30 characters explaining your public presence."},400,corsHeaders);
+    const creatorName=String(body.creatorName||"").trim().slice(0,100),category=String(body.category||"").trim().slice(0,50),rawProofUrl=String(body.proofUrl||"").trim(),statement=String(body.statement||"").trim().slice(0,1000);
+    let proofUrl="";try{const proof=new URL(rawProofUrl),host=proof.hostname.toLowerCase(),ipLike=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(":");if(proof.protocol!=="https:"||proof.username||proof.password||host==="localhost"||!host.includes(".")||ipLike||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".test"))throw new Error("invalid proof host");proof.hash="";proofUrl=proof.href}catch{return json({ok:false,error:"Use a public HTTPS website or social profile link. Private/local addresses and links containing login credentials are not accepted."},400,corsHeaders)}
+    if(creatorName.length<2||category.length<2||rawProofUrl.length>500||statement.length<30)return json({ok:false,error:"Enter your public creator name, category, a valid HTTPS proof link, and at least 30 characters explaining your public presence."},400,corsHeaders);
     if(user.is_verified)return json({ok:false,error:"Your account is already verified."},409,corsHeaders);
     const pending=await env.DB.prepare("SELECT id FROM creator_verification_requests WHERE user_id=? AND status='pending'").bind(user.id).first();
     if(pending)return json({ok:false,error:"You already have a request awaiting review."},409,corsHeaders);
     const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO creator_verification_requests(id,user_id,creator_name,category,proof_url,statement) VALUES(?,?,?,?,?,?)").bind(id,user.id,creatorName,category,proofUrl,statement).run();
     return json({ok:true,message:"Verification request submitted for review.",request:{id,creator_name:creatorName,category,proof_url:proofUrl,statement,status:"pending"}},201,corsHeaders);
+   }
+   if(path==="/api/ads/placements"&&request.method==="GET"){
+    const placement=String(url.searchParams.get("placement")||"");
+    const allowed=["tikbook_home","tikbook_reels","tikbook_sidebar","tikbook_discover"];
+    if(!allowed.includes(placement))return json({ok:false,error:"Invalid advert placement"},400,corsHeaders);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ad_campaigns (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,title TEXT NOT NULL,asset_type TEXT NOT NULL,asset_url TEXT NOT NULL,objective TEXT NOT NULL,platforms_json TEXT NOT NULL,budget_minor INTEGER NOT NULL,currency TEXT NOT NULL,country TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending_review',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const rows=await env.DB.prepare("SELECT a.id,a.title,a.asset_type,a.asset_url,a.objective,a.country,a.created_at,u.username,u.display_name FROM ad_campaigns a JOIN users u ON u.id=a.user_id WHERE a.status='approved' AND EXISTS(SELECT 1 FROM json_each(a.platforms_json) j WHERE j.value=?) ORDER BY a.created_at DESC LIMIT 8").bind(placement).all();
+    return json({ok:true,placement,ads:rows.results||[]},200,corsHeaders);
+   }
+   if(path==="/api/admin/ads"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ad_campaigns (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,title TEXT NOT NULL,asset_type TEXT NOT NULL,asset_url TEXT NOT NULL,objective TEXT NOT NULL,platforms_json TEXT NOT NULL,budget_minor INTEGER NOT NULL,currency TEXT NOT NULL,country TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending_review',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const rows=await env.DB.prepare("SELECT a.*,u.username,u.display_name FROM ad_campaigns a JOIN users u ON u.id=a.user_id ORDER BY CASE a.status WHEN 'pending_review' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,a.created_at DESC LIMIT 200").all();
+    return json({ok:true,ads:(rows.results||[]).map(x=>({...x,placements:JSON.parse(x.platforms_json||"[]")}))},200,corsHeaders);
+   }
+   const adReview=path.match(/^\/api\/admin\/ads\/([a-f0-9-]+)$/i);
+   if(adReview&&request.method==="PATCH"){
+    const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    let body={};try{body=await request.json()}catch{return json({ok:false,error:"Invalid review"},400,corsHeaders)}
+    const status=body.status==="approved"?"approved":body.status==="rejected"?"rejected":null;
+    if(!status)return json({ok:false,error:"Choose approved or rejected."},400,corsHeaders);
+    const item=await env.DB.prepare("SELECT user_id,status FROM ad_campaigns WHERE id=?").bind(adReview[1]).first();
+    if(!item)return json({ok:false,error:"Advert request not found"},404,corsHeaders);
+    if(item.status!=="pending_review")return json({ok:false,error:"This advert has already been reviewed."},409,corsHeaders);
+    await env.DB.prepare("UPDATE ad_campaigns SET status=? WHERE id=?").bind(status,adReview[1]).run();
+    return json({ok:true,status,message:status==="approved"?"Advert approved for TIKBOOK placement.":"Advert request rejected."},200,corsHeaders);
    }
    if(path==="/api/admin/verification"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
@@ -316,6 +415,11 @@ export default {
     await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),ticket.user_id,user.id,"support",null,status==="resolved"?"TIKBOOK support marked your request resolved":reply?"TIKBOOK support replied to your request":"TIKBOOK support updated your request").run();
     return json({ok:true,status},200,corsHeaders);
    }
+   if(path==="/api/reports/me"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view your reports"},401,corsHeaders);
+    const rows=await env.DB.prepare("SELECT id,target_type,target_id,reason,details,status,review_note,created_at,reviewed_at FROM content_reports WHERE reporter_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,reports:rows.results||[]},200,corsHeaders);
+   }
    if(path==="/api/reports"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to report content"},401,corsHeaders);
     let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid report"},400,corsHeaders)}
@@ -354,8 +458,12 @@ export default {
     let avatarKey,coverUrl,websiteUrl,instagramUrl,tiktokUrl,youtubeUrl;
     try{avatarKey=urlField("avatarUrl",user.avatar_key,1500);coverUrl=urlField("coverUrl",user.cover_url,1500);websiteUrl=urlField("websiteUrl",user.website_url);instagramUrl=urlField("instagramUrl",user.instagram_url);tiktokUrl=urlField("tiktokUrl",user.tiktok_url);youtubeUrl=urlField("youtubeUrl",user.youtube_url)}catch(e){return json({ok:false,error:e.message},400,corsHeaders)}
     const creatorCategory=String(body.creatorCategory===undefined?(user.creator_category||""):body.creatorCategory||"").trim().slice(0,40);
-    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=?,cover_url=?,creator_category=?,website_url=?,instagram_url=?,tiktok_url=?,youtube_url=?,account_visibility=? WHERE id=?").bind(displayName,bio,avatarKey||null,coverUrl||null,creatorCategory,websiteUrl,instagramUrl,tiktokUrl,youtubeUrl,accountVisibility,user.id).run();
-    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id=?").bind(user.id).first();
+    const accountType=String(body.accountType===undefined?(user.account_type||"personal"):body.accountType);
+    if(!["personal","creator","business"].includes(accountType))return json({ok:false,error:"Choose Personal, Creator or Business"},400,corsHeaders);
+    const contactEmail=String(body.contactEmail===undefined?(user.contact_email||""):body.contactEmail||"").trim().slice(0,254);
+    if(contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))return json({ok:false,error:"Enter a valid contact email"},400,corsHeaders);
+    await env.DB.prepare("UPDATE users SET display_name=?,bio=?,avatar_key=?,cover_url=?,creator_category=?,website_url=?,instagram_url=?,tiktok_url=?,youtube_url=?,account_visibility=?,account_type=?,contact_email=? WHERE id=?").bind(displayName,bio,avatarKey||null,coverUrl||null,creatorCategory,websiteUrl,instagramUrl,tiktokUrl,youtubeUrl,accountVisibility,accountType,contactEmail,user.id).run();
+    const updated=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,created_at,account_visibility,seller_enabled,account_type,contact_email FROM users WHERE id=?").bind(user.id).first();
     return json({ok:true,user:publicUser(updated)},200,corsHeaders);
    }
    const pinRoute=path.match(/^\/api\/posts\/([a-f0-9-]+)\/pin$/i);
@@ -389,15 +497,16 @@ export default {
     return json({ok:true,viewCount:count?.count||0,qualifiedViewCount:qualified?.count||0,eligible:Boolean(eligible)},200,corsHeaders);
    }
    if(path==="/api/feed"&&request.method==="GET"){
+    
     const viewer=await authenticatedUser(request,env),mode=new URL(request.url).searchParams.get("mode")||"for-you";
     if(mode==="following"&&!viewer)return json({ok:false,error:"Sign in to view your following feed"},401,corsHeaders);
     const base="SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(u.id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1)) AS is_founder,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts rr WHERE rr.post_id=p.id) AS share_count,(SELECT COUNT(*) FROM bookmarks bb WHERE bb.post_id=p.id) AS save_count,(SELECT title||' · '||artist FROM sounds ss WHERE ss.audio_url=p.sound_url LIMIT 1) AS sound_name,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ";
-    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility IN ('public','private') OR u.id=?) ORDER BY p.created_at DESC LIMIT 50") .bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY ((CASE WHEN p.user_id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1) THEN 5.0 ELSE 0.0 END)+(((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.15+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0))+(3.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0)) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
+    const rows=mode==="following"?await env.DB.prepare(base+"JOIN follows f ON f.followed_id=p.user_id AND f.follower_id=? WHERE p.visibility='public' AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility IN ('public','private') OR u.id=?) ORDER BY p.created_at DESC LIMIT 50") .bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all():await env.DB.prepare(base+"WHERE p.visibility='public' AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY ((CASE WHEN (SELECT COUNT(*) FROM posts cp WHERE cp.user_id=p.user_id AND cp.visibility='public')<=3 THEN 9.0 ELSE 0.0 END)+(CASE WHEN p.user_id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1) THEN 5.0 ELSE 0.0 END)+(((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*3.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*4.0+(SELECT COUNT(*) FROM reposts r WHERE r.post_id=p.id)*5.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.15+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/12.0))+(3.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0)) DESC,p.created_at DESC LIMIT 50").bind(viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"",viewer?.id||"").all();
     return json({ok:true,posts:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/reels"&&request.method==="GET"){
     const viewer=await authenticatedUser(request,env),viewerId=viewer?.id||"";
-    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(u.id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1)) AS is_founder,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts rr WHERE rr.post_id=p.id) AS share_count,(SELECT COUNT(*) FROM bookmarks bb WHERE bb.post_id=p.id) AS save_count,(SELECT title||' · '||artist FROM sounds ss WHERE ss.audio_url=p.sound_url LIMIT 1) AS sound_name,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY ((CASE WHEN p.user_id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1) THEN 3.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=p.user_id) THEN 8.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM likes l JOIN posts lp ON lp.id=l.post_id WHERE l.user_id=? AND lp.user_id=p.user_id) THEN 4.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM post_views v JOIN posts vp ON vp.id=v.post_id WHERE v.viewer_user_id=? AND vp.user_id=p.user_id AND v.watch_seconds>=5) THEN 2.0 ELSE 0.0 END)+(((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*2.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*3.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.12+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/18.0)+(4.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0))) DESC,p.created_at DESC LIMIT 150").bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.body,p.location,p.media_key,p.media_type,p.sound_url,p.created_at,u.username,u.display_name,u.avatar_key,u.is_verified,(u.id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1)) AS is_founder,(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id=p.id) AS view_count,(SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comment_count,(SELECT COUNT(*) FROM reposts rr WHERE rr.post_id=p.id) AS share_count,(SELECT COUNT(*) FROM bookmarks bb WHERE bb.post_id=p.id) AS save_count,(SELECT title||' · '||artist FROM sounds ss WHERE ss.audio_url=p.sound_url LIMIT 1) AS sound_name,EXISTS(SELECT 1 FROM likes lx WHERE lx.post_id=p.id AND lx.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.visibility='public' AND p.media_type='video' AND p.media_key IS NOT NULL AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AND (u.account_visibility='public' OR (u.account_visibility='private' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=u.id)) OR u.id=?) ORDER BY ((CASE WHEN (SELECT COUNT(*) FROM posts cp WHERE cp.user_id=p.user_id AND cp.visibility='public' AND cp.media_type='video')<=3 THEN 9.0 ELSE 0.0 END)+(CASE WHEN p.user_id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1) THEN 3.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=p.user_id) THEN 8.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM likes l JOIN posts lp ON lp.id=l.post_id WHERE l.user_id=? AND lp.user_id=p.user_id) THEN 4.0 ELSE 0.0 END)+(CASE WHEN ?<>'' AND EXISTS(SELECT 1 FROM post_views v JOIN posts vp ON vp.id=v.post_id WHERE v.viewer_user_id=? AND vp.user_id=p.user_id AND v.watch_seconds>=5) THEN 2.0 ELSE 0.0 END)+(((SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id)*2.0)+(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id)*3.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)*0.12+1.0)/(1.0+MAX(0.0,(julianday('now')-julianday(p.created_at))*24.0)/18.0)+(4.0/(1.0+(SELECT COUNT(*) FROM post_views v WHERE v.post_id=p.id)/10.0))) DESC,p.created_at DESC LIMIT 150").bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all();
     const byCreator=new Map();
     for(const reel of rows.results||[]){if(!byCreator.has(reel.user_id))byCreator.set(reel.user_id,[]);byCreator.get(reel.user_id).push(reel);}
     const reels=[];let remaining=true,round=0;
@@ -433,7 +542,7 @@ export default {
     return json({ok:true,type:kind,connections:rows.results||[]},200,corsHeaders);
    }
    if(pathParts[0]==="api"&&pathParts[1]==="users"&&pathParts.length===3&&request.method==="GET"){
-    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,is_verified,(id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1)) AS is_founder,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
+    const profile=await env.DB.prepare("SELECT id,username,display_name,bio,avatar_key,cover_url,creator_category,website_url,instagram_url,tiktok_url,youtube_url,account_type,contact_email,is_verified,(id=(SELECT id FROM users ORDER BY created_at ASC LIMIT 1)) AS is_founder,created_at,account_visibility,(SELECT COUNT(*) FROM follows WHERE followed_id=users.id) AS followers,(SELECT COUNT(*) FROM follows WHERE follower_id=users.id) AS following,(SELECT COUNT(*) FROM posts WHERE user_id=users.id) AS post_count FROM users WHERE username=?").bind(pathParts[2].toLowerCase()).first();
     if(!profile)return json({ok:false,error:"Creator not found"},404,corsHeaders);
     const viewer=await authenticatedUser(request,env);
     const isOwner=!!viewer&&viewer.id===profile.id;
@@ -520,6 +629,10 @@ export default {
     let body; try { body = await request.json(); } catch { return json({ok:false,error:"Invalid JSON body"},400,corsHeaders); }
     const email=String(body.email||"").trim().toLowerCase(), username=String(body.username||"").trim().toLowerCase(), displayName=String(body.displayName||"").trim(), password=String(body.password||""), sellerEnabled=body.sellerEnabled===true?1:0;
     const referralCode=String(body.referralCode||"").trim().toLowerCase();
+    const dateOfBirth=String(body.dateOfBirth||"").trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))return json({ok:false,error:"Enter your date of birth"},400,corsHeaders);
+    const birthDate=new Date(dateOfBirth+"T00:00:00.000Z");
+    if(!Number.isFinite(birthDate.getTime())||birthDate.toISOString().slice(0,10)!==dateOfBirth||birthDate.getTime()>Date.now())return json({ok:false,error:"Enter a valid date of birth that is not in the future"},400,corsHeaders);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) return json({ok:false,error:"Enter a valid email address"},400,corsHeaders);
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return json({ok:false,error:"Username must be 3–24 characters using letters, numbers or underscores"},400,corsHeaders);
     if (displayName.length<2 || displayName.length>50) return json({ok:false,error:"Display name must be 2–50 characters"},400,corsHeaders);
@@ -530,13 +643,14 @@ export default {
     stage = "register:password-hash";
     const pw=await hashPassword(password), userId=crypto.randomUUID();
     stage = "register:insert-user";
-    await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name,seller_enabled) VALUES (?,?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName,sellerEnabled).run();
+    await env.DB.prepare("INSERT INTO users (id,email,username,password_hash,display_name,seller_enabled,date_of_birth) VALUES (?,?,?,?,?,?,?)").bind(userId,email,username,pw.salt+":"+pw.hash,displayName,sellerEnabled,dateOfBirth).run();
     await ensureReferralTables(env);await env.DB.prepare("INSERT OR IGNORE INTO referral_codes(user_id,code) VALUES(?,?)").bind(userId,username).run();
     if(referralCode&&/^[a-z0-9_]{3,24}$/.test(referralCode)){await ensureReferralTables(env);const ref=await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(referralCode).first();if(ref&&ref.user_id!==userId)await env.DB.prepare("INSERT OR IGNORE INTO referral_events(id,referrer_user_id,event_type,visitor_key,referred_user_id) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),ref.user_id,"signup","signup_"+userId,userId).run();}
     stage = "register:fetch-user";
     const user=await env.DB.prepare("SELECT id,email,username,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE id = ?").bind(userId).first();
     stage = "register:create-session";
     const session=await createSession(env,userId);
+    await recordLoginActivity(env,request,userId,"Account created");
     return json({ok:true,message:"Account created",user:publicUser(user),...session},201,corsHeaders);
    }
    if (path === "/api/auth/login" && request.method === "POST") {
@@ -546,8 +660,13 @@ export default {
     const user=await env.DB.prepare("SELECT id,email,username,password_hash,display_name,bio,avatar_key,is_verified,created_at,account_visibility,seller_enabled FROM users WHERE email = ? OR username = ? LIMIT 1").bind(identity,identity).first();
     if (!user || !(await verifyPassword(password,user.password_hash))) return json({ok:false,error:"Incorrect email/username or password"},401,corsHeaders);
     const session=await createSession(env,user.id);
+    await recordLoginActivity(env,request,user.id,"Sign-in successful");
     const {password_hash,...safeUser}=user;
     return json({ok:true,message:"Login successful",user:publicUser(safeUser),...session},200,corsHeaders);
+   }
+   if(path==="/api/auth/login-activity"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view login activity"},401,corsHeaders);
+    await ensureLoginActivityTable(env);const rows=await env.DB.prepare("SELECT id,activity,device_label,created_at FROM login_activity WHERE user_id=? ORDER BY created_at DESC LIMIT 30").bind(user.id).all();return json({ok:true,events:rows.results||[]},200,corsHeaders);
    }
    if(path==="/api/auth/sessions"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view sessions"},401,corsHeaders);
@@ -639,6 +758,51 @@ export default {
     const ageDays=Math.max(0,Math.floor((Date.now()-new Date(user.created_at).getTime())/86400000));
     return json({ok:true,program:config,metrics:{followers:followers?.count||0,views30Days:recent?.count||0,publicPosts:totals?.posts||0,accountAgeDays:ageDays,verified:Boolean(user.is_verified)},draft:true},200,corsHeaders);
    }
+   if(path==="/api/admin/ai-script"&&request.method==="POST"){
+ const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Founder access only"},403,corsHeaders);
+ let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
+ const topic=String(body.topic||"").trim().slice(0,180),format=String(body.format||"Naija comedy skit").trim().slice(0,60),language=String(body.language||"Nigerian Pidgin and English").trim().slice(0,60),tone=String(body.tone||"funny, warm and family-friendly").trim().slice(0,80);
+ if(!topic)return json({ok:false,error:"Enter a video topic first"},400,corsHeaders);
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS founder_ai_usage(day TEXT PRIMARY KEY,requests INTEGER NOT NULL DEFAULT 0,neurons INTEGER NOT NULL DEFAULT 0)").run();
+ const day=new Date().toISOString().slice(0,10),usage=await env.DB.prepare("SELECT requests,neurons FROM founder_ai_usage WHERE day=?").bind(day).first();
+ if((usage?.requests||0)>=3||(usage?.neurons||0)>=7000)return json({ok:false,error:"Your founder AI free daily limit has been reached. Try again after the daily reset."},429,corsHeaders);
+ try{
+  const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:"You are TIKBOOK Studio, a creative producer for original short-form Nigerian entertainment. Create only original, safe, family-friendly concepts. Never copy existing films, creators, characters or copyrighted songs. Return a useful production pack in plain text with these headings: TITLE, 2-SECOND HOOK, 20-30 SECOND SCRIPT (with scene timing and dialogue), SOUND AND VOICE DIRECTION (original sounds/music only), ON-SCREEN CAPTIONS, VIDEO GENERATION PROMPT (vertical 9:16), POST CAPTION, HASHTAGS. Use natural Nigerian English or Pidgin as requested. Keep it concise and shootable."},{role:"user",content:"Create an original TIKBOOK video. Topic: "+topic+"; format: "+format+"; language: "+language+"; tone: "+tone+". Make it entertaining and end with a natural reason to comment or share."}],max_tokens:650,temperature:0.8});
+  const textOut=typeof result==="string"?result:(result?.response||result?.output_text||JSON.stringify(result));
+  const neurons=Number(result?.usage?.neurons||0);
+  await env.DB.prepare("INSERT INTO founder_ai_usage(day,requests,neurons) VALUES(?,1,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,neurons=neurons+excluded.neurons").bind(day,neurons).run();
+  return json({ok:true,content:String(textOut).slice(0,12000),remainingToday:Math.max(0,2-(usage?.requests||0)),neuronsUsed:neurons,notice:"Founder-only AI script generation. Video rendering and sound production are not included in this free text-generation step."},200,corsHeaders);
+ }catch(error){console.error("FOUNDER_AI_SCRIPT_FAILED",error?.message||error);return json({ok:false,error:"TIKBOOK AI is temporarily unavailable or the free daily allowance has been reached. No paid video generation was started."},503,corsHeaders)}
+}
+if(path==="/api/admin/auto-content"&&request.method==="GET"){
+ const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+ const rows=await env.DB.prepare("SELECT id,caption,video_url,scheduled_at,status,post_id,created_at,published_at FROM auto_content_queue WHERE owner_id=? ORDER BY scheduled_at ASC LIMIT 40").bind(user.id).all();
+ return json({ok:true,items:rows.results||[]},200,corsHeaders);
+}
+if(path==="/api/admin/auto-content"&&request.method==="POST"){
+ const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+ let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
+ const videoUrl=String(body.videoUrl||"").trim(),caption=String(body.caption||"").trim().slice(0,2000),scheduledAt=String(body.scheduledAt||"").trim(),time=Date.parse(scheduledAt);
+ let videoPath="";try{const parsed=new URL(videoUrl);if(parsed.protocol==="https:")videoPath=parsed.pathname.toLowerCase()}catch{}
+ if(!videoPath.endsWith(".mp4")&&!videoPath.endsWith(".webm")&&!videoPath.endsWith(".mov"))return json({ok:false,error:"Use a direct HTTPS video link ending in .mp4, .webm or .mov"},400,corsHeaders);
+ if(!Number.isFinite(time)||time<Date.now()-60000||time>Date.now()+30*86400000)return json({ok:false,error:"Choose a valid time within the next 30 days"},400,corsHeaders);
+ const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO auto_content_queue(id,owner_id,caption,video_url,scheduled_at,status) VALUES(?,?,?,?,?,?)").bind(id,user.id,caption,videoUrl,new Date(time).toISOString(),"scheduled").run();
+ return json({ok:true,item:{id,caption,video_url:videoUrl,scheduled_at:new Date(time).toISOString(),status:"scheduled"}},201,corsHeaders);
+}
+   if(path==="/api/admin/platform-overview"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);
+    if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    const row=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM users) AS registrations,(SELECT COUNT(*) FROM users WHERE created_at>=datetime('now','-7 days')) AS registrations_7d,(SELECT COUNT(*) FROM users WHERE created_at>=datetime('now','-30 days')) AS registrations_30d,(SELECT COUNT(*) FROM posts) AS posts,(SELECT COUNT(*) FROM posts WHERE media_type='video') AS videos,(SELECT COUNT(*) FROM posts WHERE created_at>=datetime('now','-7 days')) AS posts_7d,(SELECT COUNT(*) FROM post_views) AS video_and_post_views,(SELECT COUNT(*) FROM post_views WHERE created_at>=datetime('now','-7 days')) AS views_7d,(SELECT COUNT(DISTINCT viewer_user_id) FROM post_views WHERE viewer_user_id IS NOT NULL AND created_at>=datetime('now','-7 days')) AS active_viewers_7d,(SELECT COUNT(*) FROM likes) AS likes,(SELECT COUNT(*) FROM comments) AS comments,(SELECT COUNT(*) FROM reposts) AS reposts,(SELECT COUNT(*) FROM ad_campaigns WHERE status='pending_review') AS ads_pending,(SELECT COUNT(*) FROM ad_campaigns WHERE status='approved') AS ads_approved,(SELECT COUNT(*) FROM referral_events WHERE event_type='click') AS referral_clicks,(SELECT COUNT(*) FROM referral_events WHERE event_type='install') AS referral_installs,(SELECT COUNT(*) FROM referral_events WHERE event_type='signup') AS referral_signups,(SELECT COUNT(*) FROM orders) AS orders").first();
+    return json({ok:true,stats:row||{},generated_at:new Date().toISOString(),note:"Counts reflect records currently stored in TIKBOOK. Active viewers counts signed-in viewers only."},200,corsHeaders);
+   }
+   if(path==="/api/admin/referral-overview"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);
+    if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
+    await ensureReferralTables(env);
+    const leaders=await env.DB.prepare("SELECT u.username,u.display_name,COUNT(CASE WHEN e.event_type='click' THEN 1 END) AS clicks,COUNT(CASE WHEN e.event_type='install' THEN 1 END) AS installs,COUNT(CASE WHEN e.event_type='signup' THEN 1 END) AS signups,MAX(e.created_at) AS last_activity FROM referral_codes c JOIN users u ON u.id=c.user_id LEFT JOIN referral_events e ON e.referrer_user_id=c.user_id GROUP BY c.user_id,u.username,u.display_name ORDER BY signups DESC,clicks DESC LIMIT 12").all();
+    const recent=await env.DB.prepare("SELECT e.event_type,e.created_at,u.username AS referrer FROM referral_events e JOIN users u ON u.id=e.referrer_user_id WHERE e.event_type='signup' ORDER BY e.created_at DESC LIMIT 12").all();
+    return json({ok:true,leaders:leaders.results||[],recent_signups:recent.results||[]},200,corsHeaders);
+   }
    if(path==="/api/admin/creator-review"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
     const totals=await env.DB.prepare("SELECT COUNT(*) AS qualified_views,COUNT(DISTINCT p.user_id) AS creators,COUNT(DISTINCT p.id) AS posts FROM post_views v JOIN posts p ON p.id=v.post_id WHERE v.eligible=1 AND v.created_at>=datetime('now','-30 days') AND p.visibility='public'").first();
@@ -657,6 +821,56 @@ export default {
     for(const [key,min,max] of fields){const value=Number(body[key]);if(!Number.isInteger(value)||value<min||value>max)return json({ok:false,error:"Enter valid positive whole numbers for all eligibility requirements."},400,corsHeaders);next[key]=value}
     await env.DB.prepare("UPDATE creator_program_config SET config_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(JSON.stringify(next)).run();
     return json({ok:true,message:"Draft eligibility rules saved. They are not published and monetization remains disabled.",program:next},200,corsHeaders);
+   }
+   if(path==="/api/live/discover"&&request.method==="GET"){
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS live_rooms (id TEXT PRIMARY KEY,host_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,audience TEXT NOT NULL DEFAULT 'public',category TEXT NOT NULL DEFAULT 'General',status TEXT NOT NULL DEFAULT 'ready',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const rooms=await env.DB.prepare("SELECT r.id,r.title,r.category,r.status,r.created_at,r.planned_start,u.username AS host_username FROM live_rooms r JOIN users u ON u.id=r.host_id WHERE r.audience='public' AND r.status='ready' ORDER BY r.created_at DESC LIMIT 30").all();
+    return json({ok:true,rooms:rooms.results||[],broadcastingEnabled:false},200,corsHeaders);
+   }
+   if(path==="/api/live/rooms"&&(request.method==="GET"||request.method==="POST")){
+ const user=await authenticatedUser(request,env);
+ if(!user)return json({ok:false,error:"Sign in to open Live Center"},401,corsHeaders);
+ if(user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Founder Live Center access only"},403,corsHeaders);
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS live_rooms (id TEXT PRIMARY KEY,host_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,audience TEXT NOT NULL DEFAULT 'public',category TEXT NOT NULL DEFAULT 'General',status TEXT NOT NULL DEFAULT 'ready',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ for(const col of ["settings_json TEXT NOT NULL DEFAULT '{}'","planned_start TEXT"]){try{await env.DB.prepare("ALTER TABLE live_rooms ADD COLUMN "+col).run()}catch(e){}}
+ if(request.method==="GET"){
+ const rooms=await env.DB.prepare("SELECT id,title,audience,category,status,created_at,settings_json,planned_start FROM live_rooms WHERE host_id=? ORDER BY created_at DESC LIMIT 20").bind(user.id).all();
+ return json({ok:true,rooms:rooms.results||[],broadcastingEnabled:false},200,corsHeaders);
+ }
+ let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid room details"},400,corsHeaders)}
+ const title=String(body.title||"").trim().slice(0,80);
+ const audience=["public","followers","private"].includes(body.audience)?body.audience:"public";
+ const category=String(body.category||"General").trim().slice(0,40)||"General";
+ if(!title)return json({ok:false,error:"Enter a title for your Live Room."},400,corsHeaders);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO live_rooms(id,host_id,title,audience,category,status) VALUES(?,?,?,?,?,'ready')").bind(id,user.id,title,audience,category).run();
+ return json({ok:true,room:{id,title,audience,category,status:"ready"},broadcastingEnabled:false,message:"Live Room created and ready. Broadcasting remains off."},201,corsHeaders);
+}
+if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to update Live Room"},401,corsHeaders);
+    if(user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Founder Live Center access only"},403,corsHeaders);
+    const roomId=decodeURIComponent(path.slice("/api/live/rooms/".length));
+    let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid room settings"},400,corsHeaders)}
+    const title=String(body.title||"").trim().slice(0,80),audience=["public","followers","private"].includes(body.audience)?body.audience:"public",category=String(body.category||"General").trim().slice(0,40)||"General";
+    let settings={};try{settings=JSON.parse(JSON.stringify(body.settings||{}))}catch{return json({ok:false,error:"Invalid settings"},400,corsHeaders)}
+    if(JSON.stringify(settings).length>8000)return json({ok:false,error:"Live settings are too large"},413,corsHeaders);
+    const planned=String(body.plannedStart||"").slice(0,40)||null;
+    const result=await env.DB.prepare("UPDATE live_rooms SET title=?,audience=?,category=?,settings_json=?,planned_start=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND host_id=?").bind(title||"TIKBOOK Founder Live Room",audience,category,JSON.stringify(settings),planned,roomId,user.id).run();
+    if(!result.meta?.changes)return json({ok:false,error:"Live Room not found"},404,corsHeaders);
+    return json({ok:true,message:"Live Room settings saved to your TIKBOOK account. Broadcasting remains off."},200,corsHeaders);
+   }
+   if(path==="/api/live/eligibility"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to check Live eligibility"},401,corsHeaders);
+    const configRow=await env.DB.prepare("SELECT config_json FROM creator_program_config WHERE id=1").first();let cfg={};try{cfg=JSON.parse(configRow?.config_json||"{}")}catch{}
+    const requirements={minFollowers:Number(cfg.minFollowers||1000),minViews30Days:Number(cfg.minViews30Days||10000),minPublicPosts:Number(cfg.minPublicPosts||10),minAccountAgeDays:Number(cfg.minAccountAgeDays||30),requireVerified:Boolean(cfg.requireVerified)};
+    const u=await env.DB.prepare("SELECT created_at,is_verified FROM users WHERE id=?").bind(user.id).first();
+    const followers=await env.DB.prepare("SELECT COUNT(*) AS n FROM follows WHERE followed_id=?").bind(user.id).first();
+    const posts=await env.DB.prepare("SELECT COUNT(*) AS n FROM posts WHERE user_id=? AND visibility='public'").bind(user.id).first();
+    const views=await env.DB.prepare("SELECT COUNT(*) AS n FROM post_views v JOIN posts p ON p.id=v.post_id WHERE p.user_id=? AND p.visibility='public' AND v.created_at>=datetime('now','-30 days')").bind(user.id).first();
+    const created=String(u?.created_at||new Date().toISOString()).replace(" ","T");const ageDays=Math.max(0,Math.floor((Date.now()-new Date(created.endsWith("Z")?created:created+"Z").getTime())/86400000));
+    const progress={followers:Number(followers?.n||0),views30Days:Number(views?.n||0),publicPosts:Number(posts?.n||0),accountAgeDays:ageDays,verified:Boolean(u?.is_verified)};
+    const checks={followers:progress.followers>=requirements.minFollowers,views30Days:progress.views30Days>=requirements.minViews30Days,publicPosts:progress.publicPosts>=requirements.minPublicPosts,accountAgeDays:progress.accountAgeDays>=requirements.minAccountAgeDays,verified:!requirements.requireVerified||progress.verified};
+    const founderAccess=user.id==="d739dc27-0117-454f-9472-ff7eb1cf9458";const eligible=founderAccess||Object.values(checks).every(Boolean);return json({ok:true,eligible,founderAccess,requirements,progress,checks,message:founderAccess?"Founder Live Center access is enabled.":eligible?"Your account meets the current Live access requirements.":"Keep growing your account to unlock Live."},200,corsHeaders);
    }
    if(path==="/api/creator/analytics"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to view creator analytics"},401,corsHeaders);
@@ -714,6 +928,32 @@ export default {
    if(path==="/api/orders"&&request.method==="POST"){const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);let b={};try{b=await request.json()}catch{return json({ok:false,error:"Invalid JSON"},400,corsHeaders)}const p=await env.DB.prepare("SELECT p.*,s.user_id seller_id,s.id shop_id FROM products p JOIN shops s ON s.id=p.shop_id WHERE p.id=? AND p.is_active=1").bind(String(b.productId||"")).first(),qty=Number(b.quantity),address=String(b.shippingAddress||"").trim().slice(0,800);if(!p||!Number.isInteger(qty)||qty<1||qty>50||qty>p.stock||address.length<8)return json({ok:false,error:"Check item, stock, quantity and delivery address"},400,corsHeaders);if(p.seller_id===u.id)return json({ok:false,error:"You cannot order your own product"},400,corsHeaders);const id=crypto.randomUUID(),total=p.price_minor*qty;await env.DB.prepare("INSERT INTO orders(id,buyer_id,seller_id,shop_id,total_minor,currency,quantity,status,payment_status,shipping_address) VALUES(?,?,?,?,?,?,?,'pending_payment','unpaid',?)").bind(id,u.id,p.seller_id,p.shop_id,total,p.currency,qty,address).run();await env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_title,unit_price_minor,quantity) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),id,p.id,p.title,p.price_minor,qty).run();await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),p.seller_id,u.id,"order",null,"placed an order in your shop").run();return json({ok:true,order:await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(id).first(),message:"Order created. Secure checkout is not active yet; no payment has been taken."},201,corsHeaders)}
    const statusPath=path.match(/^\/api\/orders\/([a-f0-9-]+)\/status$/i);if(statusPath&&request.method==="PATCH"){const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);let b={};try{b=await request.json()}catch{return json({ok:false,error:"Invalid JSON"},400,corsHeaders)}if(!["processing","shipped","delivered","cancelled"].includes(b.status))return json({ok:false,error:"Invalid order status"},400,corsHeaders);const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND seller_id=?").bind(statusPath[1],u.id).first();if(!o)return json({ok:false,error:"Order not found"},404,corsHeaders);if(o.payment_status!=="paid"&&b.status!=="cancelled")return json({ok:false,error:"Only paid orders can be fulfilled"},409,corsHeaders);await env.DB.prepare("UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.status,o.id).run();await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,post_id,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),o.buyer_id,u.id,"order_update",null,"updated your order to "+b.status.replace(/_/g," ")).run();return json({ok:true},200,corsHeaders)}
 
+
+   const externalDraftMatch=path.match(/^\/api\/ads\/external-drafts\/([a-f0-9-]+)$/i);
+   if(externalDraftMatch&&(request.method==="PATCH"||request.method==="DELETE")){
+    const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);
+    const id=externalDraftMatch[1];
+    const existing=await env.DB.prepare("SELECT id FROM external_ad_drafts WHERE id=? AND user_id=? AND status='draft'").bind(id,u.id).first();
+    if(!existing)return json({ok:false,error:"Draft not found or no longer editable"},404,corsHeaders);
+    if(request.method==="DELETE"){await env.DB.prepare("DELETE FROM external_ad_drafts WHERE id=? AND user_id=? AND status='draft'").bind(id,u.id).run();return json({ok:true,message:"Campaign draft deleted."},200,corsHeaders)}
+    let b={};try{b=await request.json()}catch{return json({ok:false,error:"Invalid JSON"},400,corsHeaders)}
+    const headline=String(b.headline||"").trim().slice(0,90),description=String(b.description||"").trim().slice(0,500),destination=String(b.destination||"").trim().slice(0,1500),placements=Array.isArray(b.placements)?[...new Set(b.placements.map(String))].filter(x=>["Gmail","YouTube and Shorts","Discover","Google Display Network"].includes(x)):[];
+    let valid=false;try{const parsed=new URL(destination);valid=parsed.protocol==="https:"&&!!parsed.hostname}catch{}
+    if(headline.length<3||!valid||!placements.length)return json({ok:false,error:"Add an advert headline, a valid HTTPS destination and at least one placement."},400,corsHeaders);
+    await env.DB.prepare("UPDATE external_ad_drafts SET headline=?,description=?,destination_url=?,placements_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status='draft'").bind(headline,description,destination,JSON.stringify(placements),id,u.id).run();
+    return json({ok:true,message:"Campaign draft updated."},200,corsHeaders);
+   }
+   if(path==="/api/ads/external-drafts"&&(request.method==="GET"||request.method==="POST")){
+    const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS external_ad_drafts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,headline TEXT NOT NULL,description TEXT NOT NULL,destination_url TEXT NOT NULL,placements_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'draft',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM external_ad_drafts WHERE user_id=? ORDER BY updated_at DESC LIMIT 50").bind(u.id).all();return json({ok:true,drafts:(r.results||[]).map(x=>({...x,placements:JSON.parse(x.placements_json||"[]")}))},200,corsHeaders)}
+    let b={};try{b=await request.json()}catch{return json({ok:false,error:"Invalid JSON"},400,corsHeaders)}
+    const headline=String(b.headline||"").trim().slice(0,90),description=String(b.description||"").trim().slice(0,500),destination=String(b.destination||"").trim().slice(0,1500),placements=Array.isArray(b.placements)?[...new Set(b.placements.map(String))].filter(x=>["Gmail","YouTube and Shorts","Discover","Google Display Network"].includes(x)):[];
+    let valid=false;try{const parsed=new URL(destination);valid=parsed.protocol==="https:"&&!!parsed.hostname}catch{}
+    if(headline.length<3||!valid||!placements.length)return json({ok:false,error:"Add an advert headline, a valid HTTPS destination and at least one placement."},400,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO external_ad_drafts(id,user_id,headline,description,destination_url,placements_json,status) VALUES(?,?,?,?,?,?,'draft')").bind(id,u.id,headline,description,destination,JSON.stringify(placements)).run();
+    return json({ok:true,draft:{id,headline,description,destination,placements,status:"draft"},message:"External campaign draft saved to your TIKBOOK account. It has not been sent to Google or published."},201,corsHeaders);
+   }
    if(path==="/api/ads/campaigns"&&request.method==="GET"){
     const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS ad_campaigns (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,title TEXT NOT NULL,asset_type TEXT NOT NULL,asset_url TEXT NOT NULL,objective TEXT NOT NULL,platforms_json TEXT NOT NULL,budget_minor INTEGER NOT NULL,currency TEXT NOT NULL,country TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'draft',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
@@ -722,14 +962,14 @@ export default {
    if(path==="/api/ads/campaigns"&&request.method==="POST"){
     const u=await authenticatedUser(request,env);if(!u)return json({ok:false,error:"Sign in first"},401,corsHeaders);
     let b={};try{b=await request.json()}catch{return json({ok:false,error:"Invalid JSON"},400,corsHeaders)}
-    const title=String(b.title||"").trim().slice(0,100),assetType=String(b.assetType||""),assetUrl=String(b.assetUrl||"").trim().slice(0,1500),objective=String(b.objective||""),country=String(b.country||"NG").toUpperCase(),currency=country==="NG"?"NGN":"USD",budget=Number(b.budget),platforms=Array.isArray(b.platforms)?[...new Set(b.platforms.map(String))].filter(x=>["tiktok","youtube","facebook"].includes(x)):[],validUrl=/^https:\/\//i.test(assetUrl);
+    const title=String(b.title||"").trim().slice(0,100),assetType=String(b.assetType||""),assetUrl=String(b.assetUrl||"").trim().slice(0,1500),objective=String(b.objective||""),country=String(b.country||"NG").toUpperCase(),currency=country==="NG"?"NGN":"USD",budget=Number(b.budget),platforms=Array.isArray(b.platforms)?[...new Set(b.platforms.map(String))].filter(x=>["tiktok","youtube","facebook","tikbook_home","tikbook_reels","tikbook_sidebar","tikbook_discover"].includes(x)):[],validUrl=/^https:\/\//i.test(assetUrl);
     if(title.length<3||!["post","video","product"].includes(assetType)||!validUrl||!["views","visits","sales","messages"].includes(objective)||!["NG","US","GB","CA"].includes(country)||!Number.isFinite(budget)||budget<5||budget>100000||!platforms.length)return json({ok:false,error:"Add a title, valid HTTPS media/product link, goal, supported country, budget (5–100,000) and at least one platform."},400,corsHeaders);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS ad_campaigns (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,title TEXT NOT NULL,asset_type TEXT NOT NULL,asset_url TEXT NOT NULL,objective TEXT NOT NULL,platforms_json TEXT NOT NULL,budget_minor INTEGER NOT NULL,currency TEXT NOT NULL,country TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'draft',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,title,asset_type,asset_url,objective,platforms_json,budget_minor,currency,country,status) VALUES(?,?,?,?,?,?,?,?,?,?, 'draft')").bind(id,u.id,title,assetType,assetUrl,objective,JSON.stringify(platforms),Math.round(budget*100),currency,country).run();
-    return json({ok:true,campaign:{id,title,asset_type:assetType,asset_url:assetUrl,objective,platforms,budget,currency,country,status:"draft"},message:"Campaign draft saved. No ad has been submitted and no money has been charged."},201,corsHeaders);
+    const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,title,asset_type,asset_url,objective,platforms_json,budget_minor,currency,country,status) VALUES(?,?,?,?,?,?,?,?,?,?, 'pending_review')").bind(id,u.id,title,assetType,assetUrl,objective,JSON.stringify(platforms),Math.round(budget*100),currency,country).run();
+    return json({ok:true,campaign:{id,title,asset_type:assetType,asset_url:assetUrl,objective,platforms,budget,currency,country,status:"draft"},message:"Advert request submitted for TIKBOOK review. It is not live and no money has been charged."},201,corsHeaders);
    }
    if (path.startsWith("/api/auth/")) return json({ok:false,error:"Method not allowed"},405,corsHeaders);
    return json({ok:false,error:"Not found"},404,corsHeaders);
-  } catch (error) { console.error("TIKBOOK_API_ERROR", stage, error?.name || "Error", error?.message || "unknown"); const detail=(error?.name||"Error")+": "+(error?.message||"unknown"); return json({ok:false,error:"Request failed at step: "+stage+" — "+detail,debugStage:stage},500,corsHeaders); }
+  } catch (error) { console.error("TIKBOOK_API_ERROR", stage, error?.name || "Error", error?.message || "unknown"); return json({ok:false,error:"Something went wrong. Please try again."},500,corsHeaders); }
  }
 };
