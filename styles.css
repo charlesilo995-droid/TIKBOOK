@@ -504,6 +504,8 @@ body.immersive-home .mobile-nav button:nth-child(3){background:transparent;box-s
 /* TIKBOOK activity centre and unread indicators */
 .notification-nav-link{position:relative;gap:10px}
 .notification-count-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ed477c;color:#fff;font-size:10px;font-weight:900;line-height:1}
+.message-count-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ed477c;color:#fff;font-size:10px;font-weight:900;line-height:1;margin-left:auto}
+.message-count-badge[hidden]{display:none!important}
 .notification-count-badge[hidden]{display:none!important}
 .notification-nav-link .notification-count-badge{margin-left:auto}
 .notification-top-button{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--text);font-size:21px;cursor:pointer}
