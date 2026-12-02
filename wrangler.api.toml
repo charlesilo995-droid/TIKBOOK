@@ -1,0 +1,20 @@
+name = "tikbook-api"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tikbook-db"
+database_id = "3a63850b-a872-440b-9689-b6294c5c1105"
+
+[vars]
+IMAGEKIT_PUBLIC_KEY = "public_kY0FKc28ucCk24hNBPyleXcAq+M="
+IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/forgkxdtn"
+
+# Set these in Cloudflare as Worker secrets; never place values here:
+# wrangler secret put IMAGEKIT_PRIVATE_KEY --config wrangler.api.toml
+# wrangler secret put TIKBOOK_2FA_KEY --config wrangler.api.toml
