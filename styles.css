@@ -2139,3 +2139,50 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .studio-account-stat strong{font-size:19px;font-weight:900}.studio-account-stat small{font-size:10px;color:var(--muted)}
 .studio-account-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:520px){.studio-account-panel{padding:14px}.studio-account-stats{gap:6px}.studio-account-stat{padding:9px}.studio-account-stat strong{font-size:17px}}
+
+
+/* TIKBOOK Home feed: compact creator-first social timeline */
+#feed.tiktok-home-feed{display:grid!important;gap:0!important;max-width:680px;margin:0 auto;background:transparent}
+#feed.tiktok-home-feed>.post-card-modern.tiktok-media-post{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+ padding:14px 0 12px;margin:0;border:0;border-bottom:1px solid #ffffff1c;
+ border-radius:0;background:transparent;box-shadow:none;overflow:visible;color:#f6f5f8
+}
+#feed.tiktok-home-feed .post-head{display:flex;align-items:center;gap:10px;padding:0 13px 11px;min-width:0}
+#feed.tiktok-home-feed .post-head>.avatar{width:38px;height:38px;flex:0 0 38px;border:2px solid #a855f7;box-shadow:0 0 0 2px #ff477e33}
+#feed.tiktok-home-feed .post-author{min-width:0;display:grid;gap:3px}
+#feed.tiktok-home-feed .post-author .creator-link{font-size:13px;font-weight:850;letter-spacing:.05px}
+#feed.tiktok-home-feed .post-author small{font-size:10px;color:#a8a5b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed.tiktok-home-feed .post-copy{order:2;margin:10px 13px 8px;color:#eeeaf3;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#feed.tiktok-home-feed .post-media{order:1;display:block;width:calc(100% - 26px);height:auto;max-height: min(76vh,760px);aspect-ratio:4/5;object-fit:cover;margin:0 13px;border-radius:13px;background:#101015}
+#feed.tiktok-home-feed .tiktok-video-post .post-media{aspect-ratio:9/16;max-height: min(76vh,760px);object-fit:contain;background:#030305}
+#feed.tiktok-home-feed .post-attached-sound{width:calc(100% - 26px);margin:5px 13px}
+#feed.tiktok-home-feed .post-location-label{order:3;margin:0 13px 5px;color:#a9a3b2;font-size:10px}
+#feed.tiktok-home-feed .post-stats-modern{order:4;display:flex;justify-content:flex-start;gap:16px;padding:8px 13px 2px;border:0;color:#aaa5b2}
+#feed.tiktok-home-feed .post-stats-modern .like-total{color:#f6f2fa;font-size:11px}
+#feed.tiktok-home-feed .post-stats-modern .comment-count{color:#b8b2c0;font-size:11px}
+#feed.tiktok-home-feed .post-actions-modern{order:5;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:7px 9px 0;margin:0 4px;border:0}
+#feed.tiktok-home-feed .post-actions-modern button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:38px;padding:6px 9px;border:0;border-radius:9px;background:transparent;color:#e8e4ed;font-size:19px}
+#feed.tiktok-home-feed .post-actions-modern button .action-label{font-size:10px;color:#aaa5b2}
+#feed.tiktok-home-feed .post-actions-modern .big-like.liked{color:#ff4e82}
+#feed.tiktok-home-feed .post-actions-modern button:active{background:#ffffff16;transform:scale(.96)}
+#feed.tiktok-home-feed .post-options-button{margin-left:auto}
+#feed.tiktok-home-feed .post-card-modern .comments-panel{margin:10px 13px 0}
+#feed.tiktok-home-feed .post-card-modern .post-copy+.post-location-label{margin-top:0}
+@media(max-width:700px){
+ #feed.tiktok-home-feed{width:100%;max-width:none}
+ #feed.tiktok-home-feed>.post-card-modern.tiktok-media-post{padding:12px 0 10px}
+ #feed.tiktok-home-feed .post-head{padding:0 12px 10px}
+ #feed.tiktok-home-feed .post-media{width:calc(100% - 24px);margin:0 12px;border-radius:11px;max-height:72vh}
+ #feed.tiktok-home-feed .tiktok-video-post .post-media{max-height:72vh}
+ #feed.tiktok-home-feed .post-copy{margin:9px 12px 6px;font-size:12px}
+ #feed.tiktok-home-feed .post-actions-modern{gap:3px;padding-left:7px;padding-right:7px}
+ #feed.tiktok-home-feed .post-actions-modern button{min-width:34px;padding:5px 7px;font-size:18px}
+}
+:root[data-theme="light"] #feed.tiktok-home-feed>.post-card-modern.tiktok-media-post{color:#171923;border-bottom-color:#dfe2e9}
+:root[data-theme="light"] #feed.tiktok-home-feed .post-author .creator-link,
+:root[data-theme="light"] #feed.tiktok-home-feed .post-copy{color:#171923}
+:root[data-theme="light"] #feed.tiktok-home-feed .post-author small,
+:root[data-theme="light"] #feed.tiktok-home-feed .post-stats-modern,
+:root[data-theme="light"] #feed.tiktok-home-feed .post-stats-modern .comment-count,
+:root[data-theme="light"] #feed.tiktok-home-feed .post-actions-modern button{color:#555b68}
