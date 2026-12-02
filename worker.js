@@ -63,7 +63,7 @@ export default {
   for(const item of (due.results||[])){
    const claim=await env.DB.prepare("UPDATE auto_content_queue SET status='publishing' WHERE id=? AND status='scheduled'").bind(item.id).run();
    if(!claim.meta||claim.meta.changes!==1)continue;
-   try{const postId=crypto.randomUUID();await env.DB.prepare("INSERT INTO posts(id,user_id,body,media_key,media_type,visibility,comment_permission) VALUES(?,?,?,?,?,'public','everyone')").bind(postId,item.owner_id,item.caption,item.video_url,"video").run();await env.DB.prepare("UPDATE auto_content_queue SET status='published',post_id=?,published_at=CURRENT_TIMESTAMP WHERE id=? AND status='publishing'").bind(postId,item.id).run();}
+   try{const studio=await env.DB.prepare("SELECT id FROM users WHERE username='tikbookstudio' COLLATE NOCASE LIMIT 1").first();const postId=crypto.randomUUID();await env.DB.prepare("INSERT INTO posts(id,user_id,body,media_key,media_type,visibility,comment_permission) VALUES(?,?,?,?,?,'public','everyone')").bind(postId,studio?.id||item.owner_id,item.caption,item.video_url,"video").run();await env.DB.prepare("UPDATE auto_content_queue SET status='published',post_id=?,published_at=CURRENT_TIMESTAMP WHERE id=? AND status='publishing'").bind(postId,item.id).run();}
    catch(error){console.error('AUTO_PUBLISH_FAILED',item.id,error?.message||error);await env.DB.prepare("UPDATE auto_content_queue SET status='scheduled' WHERE id=? AND status='publishing'").bind(item.id).run();}
   }
  },
