@@ -1131,6 +1131,7 @@ function renderSettings(){
  const wrap=el("div","settings-wrap"),back=el("button","settings-back","‹ Back to profile");
  back.addEventListener("click",()=>renderView("profile"));wrap.append(back);
  const section=(title,description,action,label="Open")=>{const row=el("div","card settings-row"),info=el("div","settings-info");info.append(el("strong","",title),el("small","",description));const b=el("button","settings-action",label);b.addEventListener("click",action);row.append(info,b);wrap.append(row)};
+ section("Appearance","Switch between light and dark display. Your choice is saved on this device.",()=>{toggleTikbookTheme();renderSettings()},document.documentElement.dataset.theme==="light"?"Switch to dark":"Switch to light");
  section("Creator analytics","See views, likes, comments and shares",()=>renderView("analytics"),"View");
  section("Creator earnings","Check monetization status and future payout information",()=>renderView("monetization"),"Open");
  section("Edit profile","Change your display name, bio and profile photo",editProfile,"Edit");
