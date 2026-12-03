@@ -2784,3 +2784,9 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .visitor-art-tile-one{top:4px;left:8px;transform:rotate(-12deg)}.visitor-art-tile-two{top:17px;right:0;transform:rotate(12deg)}.visitor-art-tile-three{bottom:4px;left:50%;transform:translateX(-50%) rotate(7deg)}
 @media(max-width:700px){.visitor-welcome{min-height:0;padding:23px 19px;margin-bottom:22px;border-radius:17px}.visitor-welcome-copy{max-width:100%}.visitor-welcome-copy h2{font-size:31px}.visitor-welcome-copy>p:not(.visitor-kicker){font-size:12px}.visitor-welcome-art{flex:0 0 90px;width:90px;height:150px;transform:scale(.72);transform-origin:center right;margin-left:-30px}.visitor-art-orbit{width:145px;height:145px}.visitor-art-core{width:72px;height:72px;border-radius:22px;font-size:47px}.visitor-art-tile{width:55px;height:52px;border-radius:13px}.visitor-art-tile-one{left:-10px}.visitor-art-tile-two{right:-18px}.visitor-feature-list{gap:9px;font-size:9px}}
 @media(max-width:430px){.visitor-welcome{gap:0;padding:20px 15px}.visitor-welcome-art{display:none}.visitor-welcome-copy h2{font-size:29px}}
+
+/* Profile cover quick-edit and always-visible video view counts */
+.tiktok-cover-upload-status{position:absolute;z-index:4;left:12px;bottom:12px;max-width:58%;padding:7px 10px;border-radius:9px;background:#171322d9;color:#fff;font-size:11px;font-weight:750;backdrop-filter:blur(8px)}
+.tiktok-cover-add:disabled{opacity:.65;cursor:wait}
+.tiktok-tile-video .tiktok-tile-overlay{opacity:1;justify-content:flex-start;pointer-events:none}
+.tiktok-tile-video .tiktok-tile-views{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000}
