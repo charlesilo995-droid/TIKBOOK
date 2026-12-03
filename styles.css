@@ -2741,3 +2741,15 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 #feed.tiktok-home-feed .post-actions-modern>.repost-button::after{content:"Repost"}
 #feed.tiktok-home-feed .post-actions-modern>button::after{font-size:11px;font-weight:750;letter-spacing:.1px}
 @media(max-width:600px){#feed.tiktok-home-feed .post-actions-modern>button::after{font-size:9px}}
+
+
+/* Official demo posts: transparent illustrative engagement preview */
+.tikbook-demo-post>.demo-post-label{display:inline-flex;align-self:flex-start;margin:10px 14px 2px;padding:6px 10px;border:1px solid rgba(20,20,20,.16);border-radius:999px;background:linear-gradient(110deg,#f3f3f3,#fff);color:#171717;font-size:10px;font-weight:850;letter-spacing:.7px}
+.tikbook-demo-post>.demo-engagement-preview{margin:12px 14px 14px;padding:13px;border:1px solid rgba(20,20,20,.14);border-radius:15px;background:linear-gradient(135deg,rgba(245,245,245,.96),rgba(255,255,255,.98));color:#171717}
+.demo-engagement-heading{font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:10px;color:#555}
+.demo-engagement-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.demo-engagement-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:9px 3px;border-radius:10px;background:rgba(0,0,0,.045);text-align:center}
+.demo-engagement-item strong{font-size:13px;font-weight:850;white-space:nowrap}
+.demo-engagement-item small{font-size:9px;font-weight:700;color:#666}
+.demo-engagement-note{margin:10px 0 0!important;font-size:10px;line-height:1.45;color:#666}
+@media(max-width:420px){.tikbook-demo-post>.demo-engagement-preview{margin-left:9px;margin-right:9px;padding:10px}.demo-engagement-grid{gap:4px}.demo-engagement-item{padding:8px 1px}.demo-engagement-item strong{font-size:11px}.demo-engagement-item small{font-size:8px}}
