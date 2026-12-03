@@ -2865,7 +2865,6 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 
 
 /* TIKBOOK premium typography and simplified top navigation */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 html,body,body *{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:normal!important}
 .tiktok-profile-name{font-family:"Inter",sans-serif!important;font-weight:700!important;letter-spacing:-.45px!important}
 .tiktok-profile-handle,.tiktok-profile-bio{font-family:"Inter",sans-serif!important;font-weight:400!important}
