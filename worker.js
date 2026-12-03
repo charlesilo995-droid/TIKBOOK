@@ -911,7 +911,9 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
    }
    if(path==="/api/uploads/media"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
-    if(!env.IMAGEKIT_PRIVATE_KEY)return json({ok:false,error:"Media storage is not configured. Add IMAGEKIT_PRIVATE_KEY in Cloudflare Worker secrets."},503,corsHeaders);
+    const cloudinary=String(env.CLOUDINARY_URL||"").trim().match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/]+)\/?$/);
+    if(!cloudinary)return json({ok:false,error:"Cloudinary is not configured. Check the CLOUDINARY_URL setting on tikbook-api."},503,corsHeaders);
+    const apiKey=decodeURIComponent(cloudinary[1]),apiSecret=decodeURIComponent(cloudinary[2]),cloudName=cloudinary[3];
     let incoming;try{incoming=await request.formData()}catch{return json({ok:false,error:"Upload form was incomplete. Please choose the file again."},400,corsHeaders)}
     const file=incoming.get("file");
     if(!file||typeof file.arrayBuffer!=="function")return json({ok:false,error:"No photo or video was received. Choose a file and try again."},400,corsHeaders);
@@ -920,26 +922,22 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
     const originalName=String(file.name||"tikbook-media").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"tikbook-media";
     const mime=String(file.type||"").toLowerCase(),isVideo=mime.startsWith("video/")||/\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(originalName),isImage=mime.startsWith("image/")||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif)$/i.test(originalName);
     if(!isVideo&&!isImage)return json({ok:false,error:"Unsupported media format. Choose a photo or an MP4, MOV, WebM or M4V video."},415,corsHeaders);
-    const uploadForm=new FormData();uploadForm.append("file",file,originalName);uploadForm.append("fileName",originalName);uploadForm.append("folder","/tikbook");uploadForm.append("useUniqueFileName","true");
+    const requestedFolder=String(incoming.get("folder")||"tikbook").trim();
+    const folder=requestedFolder==="tikbook/profiles"?"tikbook/profiles":"tikbook";
+    const timestamp=Math.floor(Date.now()/1000);
+    const signParams="folder="+folder+"&timestamp="+timestamp;
+    const signature=hex(await crypto.subtle.digest("SHA-1",encoder.encode(signParams+apiSecret)));
+    const uploadForm=new FormData();uploadForm.append("file",file,originalName);uploadForm.append("api_key",apiKey);uploadForm.append("timestamp",String(timestamp));uploadForm.append("folder",folder);uploadForm.append("signature",signature);
     let response,textBody,result={};try{
-     response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",headers:{authorization:"Basic "+btoa(String(env.IMAGEKIT_PRIVATE_KEY).trim()+":")},body:uploadForm});
+     response=await fetch("https://api.cloudinary.com/v1_1/"+cloudName+"/auto/upload",{method:"POST",body:uploadForm});
      textBody=await response.text();try{result=JSON.parse(textBody)}catch{}
-    }catch(error){return json({ok:false,error:"TIKBOOK could not reach the media storage service. Check the connection and retry."},502,corsHeaders)}
-    if(!response.ok||!result.url){
-     const detail=String(result.message||result.help||result.error?.message||result.error||textBody||"No details returned").slice(0,360);
-     const requestId=response.headers.get("x-ik-requestId")||response.headers.get("x-imagekit-request-id")||"";
-     return json({ok:false,error:"ImageKit upload rejected (HTTP "+response.status+"): "+detail,requestId},502,corsHeaders);
+    }catch(error){console.error("CLOUDINARY_UPLOAD_NETWORK_ERROR",error?.message||"unknown");return json({ok:false,error:"TIKBOOK could not reach Cloudinary. Check your connection and retry."},502,corsHeaders)}
+    if(!response.ok||!result.secure_url){
+     const detail=String(result.error?.message||result.message||textBody||"No details returned").slice(0,300);
+     console.error("CLOUDINARY_UPLOAD_FAILED",response.status,detail);
+     return json({ok:false,error:"Cloudinary upload failed (HTTP "+response.status+"): "+detail},502,corsHeaders);
     }
-    return json({ok:true,mediaUrl:result.url,mediaType:isVideo?"video":"image",fileId:result.fileId||null,fileName:result.name||originalName},201,corsHeaders);
-   }
-
-   if(path==="/api/uploads/imagekit-auth"&&request.method==="GET"){
-    const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
-    if(!env.IMAGEKIT_PRIVATE_KEY||!env.IMAGEKIT_PUBLIC_KEY||!env.IMAGEKIT_URL_ENDPOINT)return json({ok:false,error:"Image uploads are not configured yet. Add the three ImageKit settings in Cloudflare."},503,corsHeaders);
-    const token=crypto.randomUUID(),expire=Math.floor(Date.now()/1000)+30*60;
-    const key=await crypto.subtle.importKey("raw",encoder.encode(env.IMAGEKIT_PRIVATE_KEY),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
-    const signature=hex(await crypto.subtle.sign("HMAC",key,encoder.encode(token+expire)));
-    return json({ok:true,token,expire,signature,publicKey:env.IMAGEKIT_PUBLIC_KEY,urlEndpoint:env.IMAGEKIT_URL_ENDPOINT},200,corsHeaders);
+    return json({ok:true,mediaUrl:result.secure_url,mediaType:result.resource_type==="video"||isVideo?"video":"image",fileId:result.public_id||null,fileName:result.original_filename||originalName,storage:"cloudinary"},201,corsHeaders);
    }
 
    if(path==="/api/shops"&&request.method==="GET"){
