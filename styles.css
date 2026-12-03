@@ -2811,3 +2811,48 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .creator-post-dialog .post-media-preview .media-preview-remove{position:absolute;top:8px;right:8px;z-index:4;display:grid;place-items:center;width:30px;height:30px;min-width:30px;padding:0;border:1px solid #fff;border-radius:50%;background:rgba(17,17,24,.82);color:#fff;font:700 19px/1 system-ui,sans-serif;box-shadow:0 2px 9px #0005}
 .creator-post-dialog .media-preview-tools .remove-media-button{display:none!important}
 @media(max-width:600px){.creator-post-dialog .post-audience-control small,.creator-post-dialog .post-type-status small{font-size:9px}.creator-post-dialog .post-publish-options{gap:8px}}
+
+
+/* Compact TIKBOOK creator composer layout */
+.creator-post-dialog #post-form{display:flex;flex-direction:column;max-height:min(92dvh,900px);overflow:hidden}
+.creator-post-dialog .dialog-head{flex:0 0 auto}
+.creator-post-dialog .composer-head-actions{display:flex;align-items:center;gap:14px}
+.creator-post-dialog .composer-drafts-link{border:0;background:transparent;color:#686477;font:650 12px system-ui,sans-serif;padding:8px 2px;cursor:pointer}
+.creator-post-dialog .create-post-user{flex:0 0 auto;align-items:center}
+.creator-post-dialog .composer-user-copy{display:grid;gap:6px}
+.creator-post-dialog .composer-audience-pill select{min-height:28px;min-width:0;padding:0 26px 0 10px;border-radius:999px;background:#f5f6f8;color:#282638;font:650 11px system-ui,sans-serif}
+.creator-post-dialog .composer-audience-pill>span{right:9px;font-size:12px}
+.creator-post-dialog .post-audience-control,.creator-post-dialog .post-publish-options{display:none!important}
+.creator-post-dialog #post-form>.post-caption-label{flex:0 0 auto}
+.creator-post-dialog #post-text{flex:0 1 auto;min-height:78px;max-height:160px}
+.creator-post-dialog .caption-counter{flex:0 0 auto}
+.creator-post-dialog .creator-media-fields{flex:0 0 auto}
+.creator-post-dialog .creator-upload-zone{display:flex;align-items:center;gap:10px;min-height:64px;padding:9px 11px;border:1px dashed #d5d1dc;border-radius:13px;background:#fbfafc}
+.creator-post-dialog .creator-upload-zone[hidden]{display:none!important}
+.creator-post-dialog .creator-upload-actions{display:flex;align-items:center;gap:8px}
+.creator-post-dialog .creator-upload-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 13px;border:1px solid #e4e1e9;border-radius:10px;background:#fff;color:#282638;font:650 11px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.creator-post-dialog .creator-upload-pill svg,.creator-post-dialog .post-location-field svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.creator-post-dialog .creator-upload-pill input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.creator-post-dialog .creator-upload-hint{margin-left:auto;color:#898696;font:500 10px system-ui,sans-serif;white-space:nowrap}
+.creator-post-dialog .media-link-option{margin:0 0 0 auto;position:relative;flex:0 0 auto}
+.creator-post-dialog .media-link-option summary{list-style:none;padding:8px 3px;color:#696678;font:650 10px system-ui,sans-serif;white-space:nowrap}
+.creator-post-dialog .media-link-option summary::-webkit-details-marker{display:none}
+.creator-post-dialog .media-link-option[open]{position:absolute;z-index:8;right:18px;top:155px;width:min(280px,80vw);padding:10px;border:1px solid #e4e2eb;border-radius:12px;background:#fff;box-shadow:0 8px 28px #0002}
+.creator-post-dialog .post-media-preview{margin-top:8px}
+.creator-post-dialog .post-media-preview.has-media{display:block}
+.creator-post-dialog .post-media-preview img,.creator-post-dialog .post-media-preview video{max-height:180px;object-fit:contain}
+.creator-post-dialog .media-preview-tools{margin-top:4px}
+.creator-post-dialog .post-type-status-inline{color:#858394;font:500 10px system-ui,sans-serif;margin-top:3px}
+.creator-post-dialog .post-location-field{gap:5px;margin:0 24px 9px}
+.creator-post-dialog .post-location-field>span{display:flex;align-items:center;gap:7px}
+.creator-post-dialog .post-location-field input,.creator-post-dialog .post-location-field select{height:44px;min-height:44px;padding:0 13px;border-radius:12px}
+.creator-post-dialog .creator-dialog-foot{position:sticky;bottom:0;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--surface,#fff);border-top:1px solid #eceaf0;box-shadow:0 -6px 16px #16121d0a;flex:0 0 auto}
+.creator-post-dialog .creator-dialog-foot>span{display:none}
+.creator-post-dialog .creator-dialog-foot .post-draft-tools{display:flex;align-items:center;margin:0}
+.creator-post-dialog .creator-dialog-foot .post-draft-tools button{min-height:40px;padding:0 15px;border-radius:11px}
+.creator-post-dialog .creator-dialog-foot>button[type=submit]{min-height:42px;min-width:145px;margin:0}
+.creator-post-dialog .post-draft-panel{position:absolute;z-index:10;top:62px;right:16px;width:min(320px,calc(100% - 32px));max-height:45dvh;overflow:auto;padding:13px;border:1px solid #e8e5ed;border-radius:14px;background:#fff;box-shadow:0 12px 36px #0002}
+.creator-post-dialog .post-draft-panel[hidden]{display:none!important}
+@media(max-width:520px){.creator-post-dialog .creator-upload-zone{gap:5px;padding:8px}.creator-post-dialog .creator-upload-actions{gap:5px}.creator-post-dialog .creator-upload-pill{padding:0 9px;min-height:36px}.creator-post-dialog .creator-upload-hint{font-size:9px;white-space:normal;text-align:right;max-width:76px}.creator-post-dialog .media-link-option summary{font-size:9px}.creator-post-dialog #post-text{min-height:68px;max-height:120px}.creator-post-dialog .creator-dialog-foot{padding-left:14px;padding-right:14px}.creator-post-dialog .creator-dialog-foot>button[type=submit]{min-width:130px}}
+:root[data-theme="dark"] .creator-post-dialog .creator-upload-zone,:root[data-theme="dark"] .creator-post-dialog .creator-upload-pill,:root[data-theme="dark"] .creator-post-dialog .composer-audience-pill select{background:#26232d;color:#f4f1f8;border-color:#514b5a}
+:root[data-theme="dark"] .creator-post-dialog .creator-dialog-foot{background:#1b1a22;border-color:#393541}
