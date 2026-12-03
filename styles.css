@@ -2729,3 +2729,15 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button svg{width:23px!important;height:23px!important;flex-basis:23px!important}
 .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button .reel-reaction-label{font-size:10px!important}
 @media(max-width:600px){#feed.tiktok-home-feed .post-actions-modern{gap:5px!important;padding:10px 3px 7px!important}#feed.tiktok-home-feed .post-actions-modern>button{min-height:47px!important;padding:8px 3px!important;font-size:21px!important;border-radius:11px!important}#feed.tiktok-home-feed .post-actions-modern>button .action-label{font-size:10px!important}.reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro{right:9px!important;width:54px!important;gap:13px!important}.reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button{width:50px!important;min-width:50px!important;height:52px!important;min-height:52px!important;flex-basis:52px!important}}
+
+
+/* Visible action names in the Home feed */
+#feed.tiktok-home-feed .post-actions-modern>.like-button::after{content:"Like"}
+#feed.tiktok-home-feed .post-actions-modern>.like-button.liked::after{content:"Liked"}
+#feed.tiktok-home-feed .post-actions-modern>.comment-button::after{content:"Comment"}
+#feed.tiktok-home-feed .post-actions-modern>.share-button::after{content:"Share"}
+#feed.tiktok-home-feed .post-actions-modern>.bookmark-button::after{content:"Save"}
+#feed.tiktok-home-feed .post-actions-modern>.bookmark-button.saved::after{content:"Saved"}
+#feed.tiktok-home-feed .post-actions-modern>.repost-button::after{content:"Repost"}
+#feed.tiktok-home-feed .post-actions-modern>button::after{font-size:11px;font-weight:750;letter-spacing:.1px}
+@media(max-width:600px){#feed.tiktok-home-feed .post-actions-modern>button::after{font-size:9px}}
