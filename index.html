@@ -109,7 +109,7 @@
   <dialog id="post-dialog" class="post-dialog creator-post-dialog"><form method="dialog" id="post-form">
     <div class="dialog-head"><div><p class="composer-eyebrow">CREATOR STUDIO</p><h2>Create a post</h2></div><div class="composer-head-actions"><button id="composer-drafts-link" class="composer-drafts-link" type="button">Drafts</button><button class="close-dialog" aria-label="Close">×</button></div></div>
     <div class="create-post-user"><div class="avatar avatar-me" id="composer-avatar">G</div><div class="composer-user-copy"><strong id="composer-display-name">Your profile</strong><span class="post-audience-select-wrap composer-audience-pill"><select id="post-audience" aria-label="Choose post audience"><option value="public">🌐 Public</option><option value="followers">👥 Followers</option><option value="private">🔒 Only me</option></select><span aria-hidden="true">⌄</span></span></div></div>
-    <label class="post-caption-label" for="post-text">Caption</label><textarea id="post-text" maxlength="2000" placeholder="Write a caption, tell your story and add #hashtags…"></textarea>
+    <label class="post-caption-label" for="post-text">Caption</label><textarea id="post-text" maxlength="2000" placeholder="Write a caption, tell your story and add #hashtags…"></textarea><div id="caption-autocomplete" class="caption-autocomplete" role="listbox" aria-label="Caption suggestions" hidden></div>
     <div class="caption-counter"><span>Use a clear caption and relevant hashtags to help people find your post.</span><strong id="caption-count">0 / 2,000</strong></div>
     <div class="media-fields creator-media-fields">
       <div id="creator-upload-zone" class="creator-upload-zone">
