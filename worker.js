@@ -98,6 +98,22 @@ export default {
   let stage = "request";
   try {
 
+   if(path==="/api/social/supabase-status"&&request.method==="GET"){
+    const user=await authenticatedUser(request,env);
+    if(!user)return json({ok:false,error:"Sign in to check the social database connection"},401,corsHeaders);
+    if(!env.SUPABASE_SECRET_KEY)return json({ok:false,configured:false,connected:false,error:"The Supabase secret is missing from the tikbook-api Worker settings."},503,corsHeaders);
+    try{
+     const check=await fetch("https://wtwzevtmavsjjbetbath.supabase.co/rest/v1/social_users?select=id&limit=1",{method:"GET",headers:{apikey:String(env.SUPABASE_SECRET_KEY).trim(),accept:"application/json"}});
+     if(!check.ok){
+      console.error("SUPABASE_SOCIAL_CONNECTION_FAILED",check.status);
+      return json({ok:false,configured:true,connected:false,error:"Supabase rejected the connection. Check the SUPABASE_SECRET_KEY saved in Cloudflare."},502,corsHeaders);
+     }
+     return json({ok:true,configured:true,connected:true,message:"TIKBOOK is securely connected to the social database."},200,corsHeaders);
+    }catch(error){
+     console.error("SUPABASE_SOCIAL_CONNECTION_ERROR",error?.message||"unknown");
+     return json({ok:false,configured:true,connected:false,error:"TIKBOOK could not reach Supabase. Try again shortly."},502,corsHeaders);
+    }
+   }
    if(path==="/api/blocks"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in to manage blocked accounts"},401,corsHeaders);
     const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.avatar_key,b.created_at FROM user_blocks b JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC").bind(user.id).all();
