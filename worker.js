@@ -925,12 +925,10 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
     if(isImage&&file.size>10*1024*1024)return json({ok:false,error:"Cloudinary free storage accepts images up to 10 MB. Choose a smaller photo."},413,corsHeaders);
     const requestedFolder=String(incoming.get("folder")||"tikbook").trim();
     const folder=requestedFolder==="tikbook/profiles"?"tikbook/profiles":"tikbook";
-    const timestamp=Math.floor(Date.now()/1000);
-    const signParams="folder="+folder+"&timestamp="+timestamp;
-    const signature=hex(await crypto.subtle.digest("SHA-1",encoder.encode(signParams+apiSecret)));
-    const uploadForm=new FormData();uploadForm.append("file",file,originalName);uploadForm.append("api_key",apiKey);uploadForm.append("timestamp",String(timestamp));uploadForm.append("folder",folder);uploadForm.append("signature",signature);
+    const uploadForm=new FormData();uploadForm.append("file",file,originalName);uploadForm.append("folder",folder);
+    const cloudinaryAuth="Basic "+btoa(apiKey+":"+apiSecret);
     let response,textBody,result={};try{
-     response=await fetch("https://api.cloudinary.com/v1_1/"+cloudName+"/auto/upload",{method:"POST",body:uploadForm});
+     response=await fetch("https://api.cloudinary.com/v1_1/"+cloudName+"/auto/upload",{method:"POST",headers:{authorization:cloudinaryAuth},body:uploadForm});
      textBody=await response.text();try{result=JSON.parse(textBody)}catch{}
     }catch(error){console.error("CLOUDINARY_UPLOAD_NETWORK_ERROR",error?.message||"unknown");return json({ok:false,error:"TIKBOOK could not reach Cloudinary. Check your connection and retry."},502,corsHeaders)}
     if(!response.ok||!result.secure_url){
