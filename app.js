@@ -144,11 +144,19 @@ async function uploadPostMedia(file){
  const status=document.getElementById("upload-status"),type=detectMediaType(file);
  if(!type)throw new Error("Choose a supported photo or video (JPG, PNG, WebP, MP4, MOV or WebM).");
  if(file.size>25*1024*1024)throw new Error("This file is larger than 25 MB. Compress the video or choose a smaller file.");
- if(!getToken())throw new Error("Your session has expired. Sign in again before uploading.");
+ const token=getToken();if(!token)throw new Error("Your session has expired. Sign in again before uploading.");
  setComposerUploadProgress(0,"Preparing secure TIKBOOK upload");if(status)status.textContent="Preparing your "+(type==="video"?"video":"photo")+"…";
  const data=new FormData();data.append("file",file,file.name||("tikbook-media-"+Date.now()));
- const result=await api("/api/uploads/media",{method:"POST",body:data});
- if(!result.mediaUrl)throw new Error("TIKBOOK storage did not return a media URL. Please try again.");
+ const result=await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();xhr.open("POST",API_BASE+"/api/uploads/media");xhr.timeout=300000;
+  xhr.setRequestHeader("authorization","Bearer "+token);
+  xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100),mb=(e.loaded/1024/1024).toFixed(1),total=(e.total/1024/1024).toFixed(1);setComposerUploadProgress(pct,"Uploading "+(type==="video"?"video":"photo"));if(status)status.textContent="Uploading "+(type==="video"?"video":"photo")+" · "+pct+"% · "+mb+" of "+total+" MB"}};
+  xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.ok&&body.mediaUrl)resolve(body);else reject(new Error(body.error||("TIKBOOK upload failed (HTTP "+xhr.status+"). Please try again.")))};
+  xhr.onerror=()=>reject(new Error("Upload connection interrupted. Check your internet and try again."));
+  xhr.ontimeout=()=>reject(new Error("Upload timed out after 5 minutes. Try a smaller video or a stronger connection."));
+  xhr.onabort=()=>reject(new Error("Upload cancelled."));
+  xhr.send(data);
+ });
  selectedMediaUpload={file,mediaUrl:result.mediaUrl,mediaType:result.mediaType||type};
  setComposerUploadProgress(100,"Upload complete · ready to publish");if(status)status.textContent="Your "+(type==="video"?"video":"photo")+" is uploaded and ready to publish.";
  return {mediaUrl:result.mediaUrl,mediaType:result.mediaType||type,fileId:result.fileId||null};
