@@ -105,8 +105,12 @@ export default {
     try{
      const check=await fetch("https://wtwzevtmavsjjbetbath.supabase.co/rest/v1/social_users?select=id&limit=1",{method:"GET",headers:{apikey:String(env.SUPABASE_SECRET_KEY).trim(),authorization:"Bearer "+String(env.SUPABASE_SECRET_KEY).trim(),accept:"application/json"}});
      if(!check.ok){
-      console.error("SUPABASE_SOCIAL_CONNECTION_FAILED",check.status);
-      return json({ok:false,configured:true,connected:false,error:"Supabase rejected the connection. Check the SUPABASE_SECRET_KEY saved in Cloudflare."},502,corsHeaders);
+      const raw=await check.text();
+      let detail={};
+      try{const parsed=JSON.parse(raw);detail={code:typeof parsed.code==="string"?parsed.code.slice(0,80):undefined,message:typeof parsed.message==="string"?parsed.message.slice(0,300):undefined,hint:typeof parsed.hint==="string"?parsed.hint.slice(0,200):undefined};}
+      catch{detail={message:raw.slice(0,250)};}
+      console.error("SUPABASE_SOCIAL_CONNECTION_FAILED",check.status,detail.code||"",detail.message||"");
+      return json({ok:false,configured:true,connected:false,status:check.status,details:detail,error:"Supabase connection failed. See the safe diagnostic details."},502,corsHeaders);
      }
      return json({ok:true,configured:true,connected:true,message:"TIKBOOK is securely connected to the social database."},200,corsHeaders);
     }catch(error){
