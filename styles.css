@@ -2862,3 +2862,23 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .brand-wordmark{font:850 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.1px;color:#fff}
 .mobile-brand .brand-wordmark{font-size:14px;letter-spacing:.8px}
 .creator-post-dialog .caption-autocomplete{scroll-margin-bottom:260px}
+
+
+/* TIKBOOK premium typography and simplified top navigation */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+html,body,body *{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:normal!important}
+.tiktok-profile-name{font-family:"Inter",sans-serif!important;font-weight:700!important;letter-spacing:-.45px!important}
+.tiktok-profile-handle,.tiktok-profile-bio{font-family:"Inter",sans-serif!important;font-weight:400!important}
+.tiktok-profile-stat strong{font-weight:700!important}.tiktok-profile-stat small,.tiktok-profile-tabs button,.nav-link,.tab,.topbar button{font-weight:500!important}
+.founder-profile-badge{display:none!important}
+.creator-verified-badge{display:inline-flex!important;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;vertical-align:middle}
+.creator-verified-badge svg{display:block;width:100%;height:100%}
+.topbar{display:grid!important;grid-template-columns:44px minmax(160px,510px) auto!important;align-items:center!important;justify-content:space-between!important;gap:clamp(12px,3vw,30px)!important;padding:0 clamp(14px,3vw,38px)!important}
+.topbar-search{width:min(100%,510px)!important;max-width:510px!important;justify-self:center!important}
+.top-actions{margin-left:0!important;display:flex!important;align-items:center!important;gap:14px!important}
+.topbar .quick-drawer-trigger{width:40px!important;height:40px!important;border-radius:12px!important;background:transparent!important;border:1px solid var(--line)!important;color:var(--text)!important;font-size:19px!important;font-weight:500!important}
+.topbar .notification-top-button,.topbar .top-settings-button{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text)}
+.topbar .notification-top-button svg,.topbar .top-settings-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.notification-red-dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:#ef4444;border:1.5px solid var(--bg)}
+.topbar .global-back-button{display:none!important}
+@media(max-width:700px){.topbar{height:64px!important;grid-template-columns:40px minmax(0,1fr) auto!important;gap:9px!important;padding:0 12px!important}.topbar-search{height:39px!important;min-width:0!important}.topbar-search input{font-size:11px!important}.top-actions{gap:7px!important}.topbar .notification-top-button,.topbar .top-settings-button{width:36px;height:36px;border-radius:11px}.topbar .quick-drawer-trigger{width:36px!important;height:36px!important;border-radius:11px!important}}
