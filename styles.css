@@ -2590,3 +2590,127 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .reels-feed-pro .reel-media-stage>.reel-track-name{position:absolute!important;z-index:6!important;left:12px!important;right:64px!important;bottom:12px!important;width:max-content!important;max-width:calc(100% - 84px)!important;padding:6px 9px!important;border:1px solid #ffffff35!important;border-radius:99px!important;background:#171620dd!important;color:#fff!important;font:600 9px/1.2 system-ui,sans-serif!important}
 .reels-feed-pro .reel-card-pro>.post-head,.reels-feed-pro .reel-card-pro>.post-actions,.reels-feed-pro .reel-card-pro>.post-stats,.reels-feed-pro .reel-card-pro>.post-copy,.reels-feed-pro .reel-card-pro>.post-text{display:none!important}
 @media(max-width:700px){.reels-feed-pro .reel-card-pro{width:100%!important;border-radius:10px!important}.reels-feed-pro .reel-media-stage{height:min(74svh,720px)!important;min-height:390px!important}.reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro{right:7px!important;gap:12px!important}.reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button{width:42px!important;min-width:42px!important;height:44px!important;min-height:44px!important;flex-basis:44px!important}}
+
+
+/* TIKBOOK DARK MODE FIX — override the later light-polish layer */
+:root[data-theme="dark"]{
+ color-scheme:dark!important;
+ --bg:#101014!important;--panel:#19191f!important;--panel2:#202027!important;
+ --line:#30303a!important;--text:#f6f5f8!important;--muted:#aaa7b5!important;
+ --surface:#19191f!important;--surface-2:#23232c!important;
+ --card-bg:#19191f!important;--border-color:#30303a!important;
+ --pink:#ff5b91!important;--purple:#a58aff!important;
+}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 10% 0%,#261a2a 0,transparent 34%),radial-gradient(ellipse at 90% 8%,#1d1c31 0,transparent 32%),var(--bg)!important;color:var(--text)!important}
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .mobile-nav{background:#141419ed!important;color:var(--text)!important;border-color:#30303a!important;box-shadow:0 5px 22px #0005!important}
+:root[data-theme="dark"] .brand,:root[data-theme="dark"] .mobile-brand{color:#fff!important}
+:root[data-theme="dark"] .nav-link{color:#b8b5c2!important}
+:root[data-theme="dark"] .nav-link:hover{background:#282330!important;color:#fff!important}
+:root[data-theme="dark"] .nav-link.active{background:linear-gradient(100deg,#30212c,#292438)!important;color:#ff9cbd!important;box-shadow:inset 0 0 0 1px #49354e!important}
+:root[data-theme="dark"] .nav-icon{background:#292832!important;color:#c4bfd0!important}
+:root[data-theme="dark"] .search-box{background:#22222b!important;border-color:#393944!important;color:#b7b3c2!important}
+:root[data-theme="dark"] .search-box input{color:#fff!important}
+:root[data-theme="dark"] .search-box input::placeholder{color:#9692a1!important}
+:root[data-theme="dark"] .welcome-row h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .feed-heading h2,
+:root[data-theme="dark"] .post-author strong,
+:root[data-theme="dark"] .suggestion-info strong,
+:root[data-theme="dark"] .trend,
+:root[data-theme="dark"] .creator-card strong{color:#f5f3f8!important}
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .story small,
+:root[data-theme="dark"] .post-author small,
+:root[data-theme="dark"] .suggestion-info small,
+:root[data-theme="dark"] .trend small,
+:root[data-theme="dark"] .trend span,
+:root[data-theme="dark"] .footer-links{color:#aaa7b5!important}
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .side-panel,
+:root[data-theme="dark"] .profile-hero,
+:root[data-theme="dark"] .inbox-shell,
+:root[data-theme="dark"] .chat-shell,
+:root[data-theme="dark"] .settings-row,
+:root[data-theme="dark"] .tiktok-profile,
+:root[data-theme="dark"] .tiktok-profile-empty{background:#19191f!important;color:#f5f3f8!important;border-color:#30303a!important;box-shadow:0 8px 28px #0004!important}
+:root[data-theme="dark"] .creator-card{background:linear-gradient(145deg,#302333,#222132)!important;border-color:#49384f!important}
+:root[data-theme="dark"] .creator-card p{color:#c0bac9!important}
+:root[data-theme="dark"] .composer-prompt,
+:root[data-theme="dark"] .chat-messages,
+:root[data-theme="dark"] .conversation-row:hover,
+:root[data-theme="dark"] .inbox-search-result:hover,
+:root[data-theme="dark"] .comment-row{background:#25252f!important;color:#eeeaf4!important;border-color:#393944!important}
+:root[data-theme="dark"] .post-copy,
+:root[data-theme="dark"] .tiktok-profile-bio{color:#ded9e6!important}
+:root[data-theme="dark"] .post-stats,
+:root[data-theme="dark"] .post-actions button,
+:root[data-theme="dark"] .post-menu,
+:root[data-theme="dark"] .tab,
+:root[data-theme="dark"] .mobile-nav button{color:#b8b4c2!important}
+:root[data-theme="dark"] .tab.active{background:#393044!important;color:#fff!important}
+:root[data-theme="dark"] .post-actions button:hover,
+:root[data-theme="dark"] .profile-menu-item:hover,
+:root[data-theme="dark"] .settings-row:hover{background:#292633!important;color:#fff!important}
+:root[data-theme="dark"] .trend{border-color:#34313d!important}
+:root[data-theme="dark"] .follow-button{background:#34283c!important;color:#e2c5ff!important;border-color:#514064!important}
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] .post-dialog,
+:root[data-theme="dark"] .profile-edit-dialog,
+:root[data-theme="dark"] .story-create-dialog,
+:root[data-theme="dark"] .tiktok-post-dialog{background:#1b1a22!important;color:#f5f3f8!important;border-color:#393541!important}
+:root[data-theme="dark"] .dialog-head,
+:root[data-theme="dark"] .dialog-foot,
+:root[data-theme="dark"] .story-create-head{background:#1b1a22!important;color:#f5f3f8!important;border-color:#393541!important}
+:root[data-theme="dark"] .auth-form label,
+:root[data-theme="dark"] .profile-field,
+:root[data-theme="dark"] .story-create-caption-label,
+:root[data-theme="dark"] .story-picker-copy strong,
+:root[data-theme="dark"] .story-create-heading h2{color:#eeeaf5!important}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .auth-form input,
+:root[data-theme="dark"] .profile-edit-input,
+:root[data-theme="dark"] .chat-input,
+:root[data-theme="dark"] .inbox-search,
+:root[data-theme="dark"] .story-create-caption,
+:root[data-theme="dark"] .story-location-input,
+:root[data-theme="dark"] .story-sound-label select{background:#252530!important;color:#f5f3f8!important;border-color:#41404d!important}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{color:#a19cac!important}
+:root[data-theme="dark"] .profile-identity h2,
+:root[data-theme="dark"] .profile-menu-title,
+:root[data-theme="dark"] .inbox-heading,
+:root[data-theme="dark"] .chat-person strong,
+:root[data-theme="dark"] .settings-info strong,
+:root[data-theme="dark"] .tiktok-profile-name,
+:root[data-theme="dark"] .tiktok-profile-stat strong,
+:root[data-theme="dark"] .tiktok-profile-empty strong{color:#f5f3f8!important}
+:root[data-theme="dark"] .profile-bio,
+:root[data-theme="dark"] .profile-menu-info small,
+:root[data-theme="dark"] .chat-person small,
+:root[data-theme="dark"] .tiktok-profile-handle,
+:root[data-theme="dark"] .tiktok-profile-stat small{color:#b6b1c0!important}
+:root[data-theme="dark"] .profile-menu-item,
+:root[data-theme="dark"] .conversation-row,
+:root[data-theme="dark"] .inbox-search-result{color:#e7e2ee!important;border-color:#393541!important}
+:root[data-theme="dark"] .chat-bubble{background:#2a2934!important;color:#f0edf5!important;border-color:#41404b!important}
+:root[data-theme="dark"] .chat-bubble.mine{background:#393047!important;color:#fff!important;border-color:#51405e!important}
+:root[data-theme="dark"] .chat-compose{background:#1d1c25!important;border-color:#393541!important}
+:root[data-theme="dark"] .tiktok-profile-tabs,
+:root[data-theme="dark"] .tiktok-profile-tab{background:#19191f!important;border-color:#393541!important;color:#aaa5b5!important}
+:root[data-theme="dark"] .tiktok-profile-tab.active{color:#fff!important}
+:root[data-theme="dark"] .tiktok-profile-grid{background:#25242e!important}
+:root[data-theme="dark"] .tiktok-post-tile{background:#292633!important}
+:root[data-theme="dark"] .tiktok-profile-empty{color:#bdb8c7!important}
+:root[data-theme="dark"] .tiktok-profile-empty small{color:#aaa5b5!important}
+:root[data-theme="dark"] .story-media-picker{background:linear-gradient(120deg,#2b2435,#242435)!important;border-color:#51425f!important}
+:root[data-theme="dark"] .story-media-picker:hover{background:#34283e!important}
+:root[data-theme="dark"] .story-upload-status{color:#b6b1c0!important}
+:root[data-theme="dark"] .composer-upload-progress{background:linear-gradient(135deg,#292333,#242435)!important;border-color:#494052!important}
+:root[data-theme="dark"] .composer-upload-progress-top strong{color:#eeeaf5!important}
+:root[data-theme="dark"] .composer-upload-track{background:#45414e!important}
+:root[data-theme="dark"] .reels-feed-pro .reel-card-pro{background:#08080d!important}
+:root[data-theme="dark"] .story-create-preview{background:#09090f!important}
