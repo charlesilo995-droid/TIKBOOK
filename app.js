@@ -143,7 +143,7 @@ function detectMediaType(file){const mime=String(file.type||"").toLowerCase(),na
 async function uploadPostMedia(file){
  const status=document.getElementById("upload-status"),type=detectMediaType(file);
  if(!type)throw new Error("Choose a supported photo or video (JPG, PNG, WebP, MP4, MOV or WebM).");
- if(file.size>25*1024*1024)throw new Error("This file is larger than 25 MB. Compress the video or choose a smaller file.");
+ if(type==="image"&&file.size>10*1024*1024)throw new Error("Cloudinary free storage accepts images up to 10 MB. Choose a smaller photo.");if(type==="video"&&file.size>25*1024*1024)throw new Error("This video is larger than TIKBOOK's current 25 MB upload limit. Compress it or choose a shorter clip.");
  const token=getToken();if(!token)throw new Error("Your session has expired. Sign in again before uploading.");
  setComposerUploadProgress(0,"Preparing secure TIKBOOK upload");if(status)status.textContent="Preparing your "+(type==="video"?"video":"photo")+"…";
  const data=new FormData();data.append("file",file,file.name||("tikbook-media-"+Date.now()));
@@ -1247,7 +1247,7 @@ function showSettingsInfo(title,message){
 }
 async function uploadProfileImage(file,status){
  if(!file||!String(file.type||"").startsWith("image/"))throw new Error("Choose an image file.");
- if(file.size>25*1024*1024)throw new Error("Choose an image smaller than 25 MB.");
+ if(file.size>10*1024*1024)throw new Error("Cloudinary free storage accepts profile and cover images up to 10 MB. Choose a smaller image.");
  const token=getToken();if(!token)throw new Error("Your session has expired. Sign in again before uploading.");
  const data=new FormData();data.append("file",file,file.name||("tikbook-profile-"+Date.now()+".jpg"));data.append("folder","tikbook/profiles");
  status.textContent="Uploading image to Cloudinary…";
