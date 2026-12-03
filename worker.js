@@ -922,6 +922,7 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
     const originalName=String(file.name||"tikbook-media").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"tikbook-media";
     const mime=String(file.type||"").toLowerCase(),isVideo=mime.startsWith("video/")||/\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(originalName),isImage=mime.startsWith("image/")||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif)$/i.test(originalName);
     if(!isVideo&&!isImage)return json({ok:false,error:"Unsupported media format. Choose a photo or an MP4, MOV, WebM or M4V video."},415,corsHeaders);
+    if(isImage&&file.size>10*1024*1024)return json({ok:false,error:"Cloudinary free storage accepts images up to 10 MB. Choose a smaller photo."},413,corsHeaders);
     const requestedFolder=String(incoming.get("folder")||"tikbook").trim();
     const folder=requestedFolder==="tikbook/profiles"?"tikbook/profiles":"tikbook";
     const timestamp=Math.floor(Date.now()/1000);
