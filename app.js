@@ -144,21 +144,30 @@ async function uploadPostMedia(file){
  const status=document.getElementById("upload-status"),type=detectMediaType(file);
  if(!type)throw new Error("Choose a supported photo or video (JPG, PNG, WebP, MP4, MOV or WebM).");
  if(file.size>25*1024*1024)throw new Error("This file is larger than 25 MB. Compress the video or choose a smaller file.");
- const token=getToken();if(!token)throw new Error("Your session has expired. Sign in again before uploading.");
+ if(!getToken())throw new Error("Your session has expired. Sign in again before uploading.");
  setComposerUploadProgress(0,"Preparing secure TIKBOOK upload");if(status)status.textContent="Preparing your "+(type==="video"?"video":"photo")+"…";
- const data=new FormData();data.append("file",file,file.name||("tikbook-media-"+Date.now()));
+ const auth=await api("/api/uploads/imagekit-auth");
+ if(!auth.publicKey||!auth.token||!auth.signature||!auth.expire)throw new Error("Secure media upload is not configured correctly. Please contact TIKBOOK support.");
+ const data=new FormData();
+ data.append("file",file,file.name||("tikbook-media-"+Date.now()));
+ data.append("fileName",(file.name||("tikbook-media-"+Date.now())).replace(/[\\\\/]/g,"_"));
+ data.append("publicKey",auth.publicKey);
+ data.append("token",auth.token);
+ data.append("expire",String(auth.expire));
+ data.append("signature",auth.signature);
+ data.append("folder","/tikbook");
  const uploaded=await new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();xhr.open("POST",API_BASE+"/api/uploads/media");xhr.timeout=180000;xhr.setRequestHeader("Authorization","Bearer "+token);
+  const xhr=new XMLHttpRequest();xhr.open("POST","https://upload.imagekit.io/api/v1/files/upload");xhr.timeout=180000;
   xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100),label="Uploading your "+(type==="video"?"video":"photo");setComposerUploadProgress(pct,label);if(status)status.textContent=label+" · "+pct+"% · "+(e.loaded/1024/1024).toFixed(1)+" of "+(e.total/1024/1024).toFixed(1)+" MB"}};
-  xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.ok&&body.mediaUrl)resolve(body);else reject(new Error(body.error||("Upload failed (HTTP "+xhr.status+"). Please try again.")))};
+  xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.url)resolve(body);else reject(new Error("ImageKit upload failed (HTTP "+xhr.status+"): "+String(body.message||body.help||body.error||xhr.responseText||"Please try again").slice(0,240)))};
   xhr.onerror=()=>reject(new Error("Upload connection interrupted. Check your internet and try again."));
   xhr.ontimeout=()=>reject(new Error("Upload timed out. Try a smaller video or a stronger connection."));
   xhr.onabort=()=>reject(new Error("Upload cancelled."));
   xhr.send(data);
  });
- selectedMediaUpload={file,mediaUrl:uploaded.mediaUrl,mediaType:uploaded.mediaType||type};
+ selectedMediaUpload={file,mediaUrl:uploaded.url,mediaType:type};
  setComposerUploadProgress(100,"Upload complete · ready to publish");if(status)status.textContent="Your "+(type==="video"?"video":"photo")+" is uploaded and ready to publish.";
- return {mediaUrl:uploaded.mediaUrl,mediaType:uploaded.mediaType||type};
+ return {mediaUrl:uploaded.url,mediaType:type,fileId:uploaded.fileId||null};
 }
 
 const draftStoreKey=()=> "tikbook_post_drafts_"+String(currentUser?.id||currentUser?.username||"guest");
