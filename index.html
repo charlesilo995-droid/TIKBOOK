@@ -107,18 +107,24 @@
   <dialog id="story-viewer" class="post-dialog"><div class="dialog-head"><h2>Story</h2><button class="close-dialog" id="story-viewer-close" aria-label="Close">×</button></div><div id="story-viewer-content" class="story-viewer-content"></div></dialog>
 
   <dialog id="post-dialog" class="post-dialog creator-post-dialog"><form method="dialog" id="post-form">
-    <div class="dialog-head"><div><p class="composer-eyebrow">CREATOR STUDIO</p><h2>Create a post</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="create-post-user"><div class="avatar avatar-me" id="composer-avatar">G</div><div><strong id="composer-display-name">Your profile</strong><small>Public post · Anyone can discover it</small></div></div>
+    <div class="dialog-head"><div><p class="composer-eyebrow">CREATOR STUDIO</p><h2>Create a post</h2></div><div class="composer-head-actions"><button id="composer-drafts-link" class="composer-drafts-link" type="button">Drafts</button><button class="close-dialog" aria-label="Close">×</button></div></div>
+    <div class="create-post-user"><div class="avatar avatar-me" id="composer-avatar">G</div><div class="composer-user-copy"><strong id="composer-display-name">Your profile</strong><span class="post-audience-select-wrap composer-audience-pill"><select id="post-audience" aria-label="Choose post audience"><option value="public">🌐 Public</option><option value="followers">👥 Followers</option><option value="private">🔒 Only me</option></select><span aria-hidden="true">⌄</span></span></div></div>
     <label class="post-caption-label" for="post-text">Caption</label><textarea id="post-text" maxlength="2000" placeholder="Write a caption, tell your story and add #hashtags…"></textarea>
     <div class="caption-counter"><span>Use a clear caption and relevant hashtags to help people find your post.</span><strong id="caption-count">0 / 2,000</strong></div>
     <div class="media-fields creator-media-fields">
-      <div class="creator-capture-actions"><label class="media-pick"><span>＋</span><strong>Choose from gallery</strong><small>Photo or video · up to 25 MB</small><input id="post-media-file" type="file" accept="image/*,video/*"></label><label class="media-pick"><span>◉</span><strong>Record with camera</strong><small>Use your phone camera</small><input id="post-camera-file" type="file" accept="video/*" capture="environment"></label></div>
+      <div id="creator-upload-zone" class="creator-upload-zone">
+        <div class="creator-upload-actions">
+          <label class="creator-upload-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Gallery<input id="post-media-file" type="file" accept="image/*,video/*"></label>
+          <label class="creator-upload-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg>Camera<input id="post-camera-file" type="file" accept="video/*" capture="environment"></label>
+        </div>
+        <details class="media-link-option"><summary>Paste URL</summary><input id="post-media-url" type="url" placeholder="Paste a direct HTTPS media URL"><select id="post-media-type"><option value="">Select media type</option><option value="image">Photo</option><option value="video">Video</option></select></details>
+        <small class="creator-upload-hint">Photo or video · up to 25 MB</small>
+      </div>
       <div id="post-media-preview" class="post-media-preview" aria-live="polite"></div>
       <div class="media-preview-tools"><small id="upload-status">Choose a photo or video. It will upload when you publish.</small></div>
-      <details class="media-link-option"><summary>Use a media link instead</summary><input id="post-media-url" type="url" placeholder="Paste a direct HTTPS media URL"><select id="post-media-type"><option value="">Select media type</option><option value="image">Photo</option><option value="video">Video</option></select></details>
+      <div id="post-type-label" class="post-type-status-inline">Text-only post</div>
     </div>
-    <label class="post-location-field"><span>📍 Optional location</span><input id="post-location" type="text" maxlength="80" placeholder="Add a city or public place"></label><label class="post-location-field"><span>♫ Add a sound (optional)</span><select id="post-sound" class="market-input"><option value="">No added sound</option></select></label>
-    <div class="post-publish-options"><label class="post-audience-control" for="post-audience"><strong>Audience</strong><span class="post-audience-select-wrap"><select id="post-audience" aria-label="Choose post audience"><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select><span aria-hidden="true">⌄</span></span><small id="post-audience-help">Anyone can discover and share this post</small></label><span class="post-type-status"><strong>Post type</strong><small id="post-type-label">Text-only post</small></span></div>
+    <label class="post-location-field"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Location (optional)</span><input id="post-location" type="text" maxlength="80" placeholder="Add a city or public place"></label><label class="post-location-field"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3Zm12-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z"/></svg>Add a sound (optional)</span><select id="post-sound" class="market-input"><option value="">No added sound</option></select></label>
     <div class="dialog-foot creator-dialog-foot"><span>Share original content and respect other creators.</span><button class="primary-button" type="submit">Publish post</button></div>
   </form></dialog>
   <script src="/app.js"></script>
