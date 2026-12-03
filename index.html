@@ -114,11 +114,11 @@
     <div class="media-fields creator-media-fields">
       <div class="creator-capture-actions"><label class="media-pick"><span>＋</span><strong>Choose from gallery</strong><small>Photo or video · up to 25 MB</small><input id="post-media-file" type="file" accept="image/*,video/*"></label><label class="media-pick"><span>◉</span><strong>Record with camera</strong><small>Use your phone camera</small><input id="post-camera-file" type="file" accept="video/*" capture="environment"></label></div>
       <div id="post-media-preview" class="post-media-preview" aria-live="polite"></div>
-      <div class="media-preview-tools"><small id="upload-status">Choose a photo or video. It will upload when you publish.</small><button id="remove-post-media" type="button" class="remove-media-button">Remove media</button></div>
+      <div class="media-preview-tools"><small id="upload-status">Choose a photo or video. It will upload when you publish.</small></div>
       <details class="media-link-option"><summary>Use a media link instead</summary><input id="post-media-url" type="url" placeholder="Paste a direct HTTPS media URL"><select id="post-media-type"><option value="">Select media type</option><option value="image">Photo</option><option value="video">Video</option></select></details>
     </div>
     <label class="post-location-field"><span>📍 Optional location</span><input id="post-location" type="text" maxlength="80" placeholder="Add a city or public place"></label><label class="post-location-field"><span>♫ Add a sound (optional)</span><select id="post-sound" class="market-input"><option value="">No added sound</option></select></label>
-    <div class="post-publish-options"><span><strong>Audience</strong><small>Public · Everyone can view and share</small></span><span><strong>Post type</strong><small>Photo or video</small></span></div>
+    <div class="post-publish-options"><label class="post-audience-control" for="post-audience"><strong>Audience</strong><span class="post-audience-select-wrap"><select id="post-audience" aria-label="Choose post audience"><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select><span aria-hidden="true">⌄</span></span><small id="post-audience-help">Anyone can discover and share this post</small></label><span class="post-type-status"><strong>Post type</strong><small id="post-type-label">Text-only post</small></span></div>
     <div class="dialog-foot creator-dialog-foot"><span>Share original content and respect other creators.</span><button class="primary-button" type="submit">Publish post</button></div>
   </form></dialog>
   <script src="/app.js"></script>
