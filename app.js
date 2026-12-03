@@ -1248,11 +1248,10 @@ function showSettingsInfo(title,message){
 async function uploadProfileImage(file,status){
  if(!file||!String(file.type||"").startsWith("image/"))throw new Error("Choose an image file.");
  if(file.size>25*1024*1024)throw new Error("Choose an image smaller than 25 MB.");
- const auth=await api("/api/uploads/imagekit-auth");
- if(!auth.publicKey||!auth.token||!auth.signature||!auth.expire)throw new Error("Secure image upload is not configured correctly.");
- const data=new FormData();data.append("file",file,file.name||("tikbook-profile-"+Date.now()+".jpg"));data.append("fileName",(file.name||"tikbook-profile.jpg").replace(/[\\/]/g,"_"));data.append("publicKey",auth.publicKey);data.append("token",auth.token);data.append("expire",String(auth.expire));data.append("signature",auth.signature);data.append("folder","/tikbook/profiles");
- status.textContent="Uploading image…";
- return await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","https://upload.imagekit.io/api/v1/files/upload");xhr.timeout=180000;xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent="Uploading image · "+Math.round(e.loaded/e.total*100)+"%"};xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.url)resolve(body.url);else reject(new Error("Image upload failed ("+xhr.status+"): "+String(body.message||body.error||xhr.responseText||"Please try again").slice(0,240)))};xhr.onerror=()=>reject(new Error("Upload connection interrupted. Check your internet and try again."));xhr.ontimeout=()=>reject(new Error("Image upload timed out. Please retry."));xhr.send(data)});
+ const token=getToken();if(!token)throw new Error("Your session has expired. Sign in again before uploading.");
+ const data=new FormData();data.append("file",file,file.name||("tikbook-profile-"+Date.now()+".jpg"));data.append("folder","tikbook/profiles");
+ status.textContent="Uploading image to Cloudinary…";
+ return await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST",API_BASE+"/api/uploads/media");xhr.timeout=180000;xhr.setRequestHeader("authorization","Bearer "+token);xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent="Uploading image to Cloudinary · "+Math.round(e.loaded/e.total*100)+"%"};xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&body.ok&&body.mediaUrl)resolve(body.mediaUrl);else reject(new Error(body.error||("Image upload failed (HTTP "+xhr.status+"). Please retry.")))};xhr.onerror=()=>reject(new Error("Upload connection interrupted. Check your internet and try again."));xhr.ontimeout=()=>reject(new Error("Image upload timed out. Please retry."));xhr.send(data)});
 }
 async function editProfile(focusMode=""){
  if(!currentUser){showAuth();return}
