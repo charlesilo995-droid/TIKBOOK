@@ -2858,3 +2858,7 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 :root[data-theme="dark"] .creator-post-dialog .creator-dialog-foot{background:#1b1a22;border-color:#393541}
 
 .creator-post-dialog .post-media-preview.has-media img,.creator-post-dialog .post-media-preview.has-media video{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#111}
+
+.brand-wordmark{font:850 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.1px;color:#fff}
+.mobile-brand .brand-wordmark{font-size:14px;letter-spacing:.8px}
+.creator-post-dialog .caption-autocomplete{scroll-margin-bottom:260px}
