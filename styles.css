@@ -2753,3 +2753,10 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .demo-engagement-item small{font-size:9px;font-weight:700;color:#666}
 .demo-engagement-note{margin:10px 0 0!important;font-size:10px;line-height:1.45;color:#666}
 @media(max-width:420px){.tikbook-demo-post>.demo-engagement-preview{margin-left:9px;margin-right:9px;padding:10px}.demo-engagement-grid{gap:4px}.demo-engagement-item{padding:8px 1px}.demo-engagement-item strong{font-size:11px}.demo-engagement-item small{font-size:8px}}
+
+
+/* Clear signup invitation on official demo posts */
+.tikbook-demo-post>.demo-join-cta{display:flex;align-items:center;justify-content:center;width:calc(100% - 28px);min-height:48px;margin:0 14px 16px;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(105deg,#111,#343434);color:#fff;font-size:14px;font-weight:850;letter-spacing:.1px;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.13);transition:transform .18s ease,box-shadow .18s ease}
+.tikbook-demo-post>.demo-join-cta:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.tikbook-demo-post>.demo-join-cta:focus-visible{outline:3px solid #777;outline-offset:3px}
+@media(max-width:420px){.tikbook-demo-post>.demo-join-cta{width:calc(100% - 18px);margin-left:9px;margin-right:9px;min-height:46px;font-size:13px}}
