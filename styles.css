@@ -2964,7 +2964,7 @@ h1,h2,h3,h4,.welcome-row h1,.section-heading h2,.feed-heading h2,.profile-menu-t
 
 
 /* TIKBOOK immersive full-bleed creator feed */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 body,.feed-column,.post-card-modern,.post-copy,.post-author,.feed-heading,.feed-tabs{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 .welcome-row{display:none!important}
 .stories-section{display:none!important}
