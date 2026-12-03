@@ -2760,3 +2760,27 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 .tikbook-demo-post>.demo-join-cta:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.18)}
 .tikbook-demo-post>.demo-join-cta:focus-visible{outline:3px solid #777;outline-offset:3px}
 @media(max-width:420px){.tikbook-demo-post>.demo-join-cta{width:calc(100% - 18px);margin-left:9px;margin-right:9px;min-height:46px;font-size:13px}}
+
+/* First-visit welcome hero */
+.visitor-welcome{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:280px;margin:0 0 28px;padding:30px 34px;overflow:hidden;border:1px solid #51465d;border-radius:22px;background:radial-gradient(ellipse at 85% 15%,#6a3b72 0,transparent 38%),radial-gradient(ellipse at 8% 100%,#2d5262 0,transparent 42%),linear-gradient(115deg,#111218,#211927 72%,#171c29);box-shadow:0 18px 48px #0003}
+.visitor-welcome[hidden]{display:none!important}
+.visitor-welcome-copy{position:relative;z-index:2;max-width:520px}
+.visitor-kicker{margin:0 0 12px;color:#ff9dbb;font-size:10px;font-weight:850;letter-spacing:2px}
+.visitor-welcome-copy h2{margin:0 0 12px;color:#fff;font-size:clamp(28px,4vw,43px);line-height:1.05;letter-spacing:-1.8px;font-weight:850}
+.visitor-welcome-copy h2 span{background:linear-gradient(90deg,#ff82ac,#c6a1ff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.visitor-welcome-copy>p:not(.visitor-kicker){max-width:470px;margin:0 0 20px;color:#d0c9d6;font-size:13px;line-height:1.7}
+.visitor-welcome-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.visitor-join-button,.visitor-explore-button{min-height:44px;padding:0 17px;border-radius:11px;font-size:12px;font-weight:800;cursor:pointer}
+.visitor-join-button{border:0;color:#111;background:linear-gradient(100deg,#fff,#ffd7e6);box-shadow:0 7px 20px #0003}
+.visitor-join-button span{margin-left:10px;font-size:16px}
+.visitor-explore-button{border:1px solid #72647c;color:#fff;background:#ffffff0c}
+.visitor-feature-list{display:flex;gap:16px;flex-wrap:wrap;margin-top:19px;color:#bdb3c6;font-size:10px;font-weight:650}
+.visitor-welcome-art{position:relative;flex:0 0 230px;height:220px;display:grid;place-items:center}
+.visitor-art-orbit{position:absolute;width:205px;height:205px;border:1px solid #d4a3d94a;border-radius:50%;box-shadow:0 0 50px #c26caa22,inset 0 0 35px #9c70bb18}
+.visitor-art-core{position:relative;display:grid;place-items:center;width:100px;height:100px;border-radius:30px;background:linear-gradient(145deg,#fff,#d7c8e7);color:#17131d;font-size:65px;font-weight:950;box-shadow:0 18px 48px #0008;transform:rotate(-8deg)}
+.visitor-art-core span{position:absolute;right:13px;top:7px;color:#ee6f9e;font-size:20px}
+.visitor-art-tile{position:absolute;display:grid;place-items:center;width:72px;height:67px;border:1px solid #ffffff35;border-radius:17px;background:linear-gradient(145deg,#ffffff2b,#ffffff0c);backdrop-filter:blur(10px);color:#fff;font-size:24px;box-shadow:0 12px 26px #0004}
+.visitor-art-tile small{font-size:7px;letter-spacing:1px;font-weight:850;color:#f3d7e7}
+.visitor-art-tile-one{top:4px;left:8px;transform:rotate(-12deg)}.visitor-art-tile-two{top:17px;right:0;transform:rotate(12deg)}.visitor-art-tile-three{bottom:4px;left:50%;transform:translateX(-50%) rotate(7deg)}
+@media(max-width:700px){.visitor-welcome{min-height:0;padding:23px 19px;margin-bottom:22px;border-radius:17px}.visitor-welcome-copy{max-width:100%}.visitor-welcome-copy h2{font-size:31px}.visitor-welcome-copy>p:not(.visitor-kicker){font-size:12px}.visitor-welcome-art{flex:0 0 90px;width:90px;height:150px;transform:scale(.72);transform-origin:center right;margin-left:-30px}.visitor-art-orbit{width:145px;height:145px}.visitor-art-core{width:72px;height:72px;border-radius:22px;font-size:47px}.visitor-art-tile{width:55px;height:52px;border-radius:13px}.visitor-art-tile-one{left:-10px}.visitor-art-tile-two{right:-18px}.visitor-feature-list{gap:9px;font-size:9px}}
+@media(max-width:430px){.visitor-welcome{gap:0;padding:20px 15px}.visitor-welcome-art{display:none}.visitor-welcome-copy h2{font-size:29px}}
