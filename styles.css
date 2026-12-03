@@ -3032,3 +3032,5 @@ body,.feed-column,.post-card-modern,.post-copy,.post-author,.feed-heading,.feed-
  .post-copy{padding-left:0!important;padding-right:0!important}
  .post-actions-modern{gap:20px!important}
 }
+
+.post-video-player{opacity:0;transition:opacity .2s ease}.post-video-player.has-video-frame{opacity:1}
