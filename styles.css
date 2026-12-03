@@ -2968,12 +2968,12 @@ h1,h2,h3,h4,.welcome-row h1,.section-heading h2,.feed-heading h2,.profile-menu-t
 body,.feed-column,.post-card-modern,.post-copy,.post-author,.feed-heading,.feed-tabs{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 .welcome-row{display:none!important}
 .stories-section{display:none!important}
-.composer{display:flex!important;gap:9px!important;align-items:center!important;margin:0 0 9px!important;padding:8px 10px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.composer{display:flex;gap:9px!important;align-items:center!important;margin:0 0 9px!important;padding:8px 10px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .composer .avatar{width:34px!important;height:34px!important;flex:0 0 34px}
 .composer-prompt{flex:1!important;min-width:0!important;text-align:left!important;padding:10px 13px!important;border:1px solid var(--line)!important;border-radius:24px!important;background:var(--panel)!important;color:var(--muted)!important;font-size:12px!important}
 .composer-send{padding:8px 13px!important;border-radius:20px!important;background:#f13b65!important;color:#fff!important}
 .composer-tools{display:none!important}
-.feed-heading{position:sticky;top:0;z-index:15;display:flex!important;justify-content:center!important;margin:0!important;padding:0!important;background:var(--bg,#101014)!important;border-bottom:1px solid var(--line)!important}
+.feed-heading{position:sticky;top:0;z-index:15;display:flex;justify-content:center!important;margin:0!important;padding:0!important;background:var(--bg,#101014)!important;border-bottom:1px solid var(--line)!important}
 .feed-heading h2{display:none!important}
 .feed-tabs{display:flex!important;justify-content:center!important;gap:36px!important;width:100%!important;background:transparent!important;border-radius:0!important;padding:0!important}
 .feed-tabs .tab{position:relative!important;padding:13px 3px 12px!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--muted)!important;font-size:13px!important;font-weight:600!important}
