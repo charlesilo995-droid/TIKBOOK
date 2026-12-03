@@ -2814,7 +2814,7 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 
 
 /* Compact TIKBOOK creator composer layout */
-.creator-post-dialog #post-form{display:flex;flex-direction:column;max-height:min(92dvh,900px);overflow:hidden}
+.creator-post-dialog #post-form{display:flex;flex-direction:column;max-height:min(92dvh,900px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .creator-post-dialog .dialog-head{flex:0 0 auto}
 .creator-post-dialog .composer-head-actions{display:flex;align-items:center;gap:14px}
 .creator-post-dialog .composer-drafts-link{border:0;background:transparent;color:#686477;font:650 12px system-ui,sans-serif;padding:8px 2px;cursor:pointer}
@@ -2856,3 +2856,5 @@ body:has(#feed.reels-page-feed) #feed.reels-page-feed{margin:0!important}
 @media(max-width:520px){.creator-post-dialog .creator-upload-zone{gap:5px;padding:8px}.creator-post-dialog .creator-upload-actions{gap:5px}.creator-post-dialog .creator-upload-pill{padding:0 9px;min-height:36px}.creator-post-dialog .creator-upload-hint{font-size:9px;white-space:normal;text-align:right;max-width:76px}.creator-post-dialog .media-link-option summary{font-size:9px}.creator-post-dialog #post-text{min-height:68px;max-height:120px}.creator-post-dialog .creator-dialog-foot{padding-left:14px;padding-right:14px}.creator-post-dialog .creator-dialog-foot>button[type=submit]{min-width:130px}}
 :root[data-theme="dark"] .creator-post-dialog .creator-upload-zone,:root[data-theme="dark"] .creator-post-dialog .creator-upload-pill,:root[data-theme="dark"] .creator-post-dialog .composer-audience-pill select{background:#26232d;color:#f4f1f8;border-color:#514b5a}
 :root[data-theme="dark"] .creator-post-dialog .creator-dialog-foot{background:#1b1a22;border-color:#393541}
+
+.creator-post-dialog .post-media-preview.has-media img,.creator-post-dialog .post-media-preview.has-media video{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#111}
