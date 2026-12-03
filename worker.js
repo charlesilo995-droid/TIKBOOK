@@ -59,11 +59,11 @@ async function authenticatedUser(request, env) {
 }
 export default {
  async scheduled(controller, env, ctx) {
-  const due=await env.DB.prepare("SELECT id,owner_id,caption,video_url FROM auto_content_queue WHERE status='scheduled' AND datetime(scheduled_at)<=datetime('now') ORDER BY scheduled_at ASC LIMIT 20").all();
+  const due=await env.DB.prepare("SELECT id,owner_id,caption,video_url,media_type FROM auto_content_queue WHERE status='scheduled' AND datetime(scheduled_at)<=datetime('now') ORDER BY scheduled_at ASC LIMIT 20").all();
   for(const item of (due.results||[])){
    const claim=await env.DB.prepare("UPDATE auto_content_queue SET status='publishing' WHERE id=? AND status='scheduled'").bind(item.id).run();
    if(!claim.meta||claim.meta.changes!==1)continue;
-   try{const studio=await env.DB.prepare("SELECT id FROM users WHERE username='tikbookstudio' COLLATE NOCASE LIMIT 1").first();const postId=crypto.randomUUID();await env.DB.prepare("INSERT INTO posts(id,user_id,body,media_key,media_type,visibility,comment_permission) VALUES(?,?,?,?,?,'public','everyone')").bind(postId,studio?.id||item.owner_id,item.caption,item.video_url,"video").run();await env.DB.prepare("UPDATE auto_content_queue SET status='published',post_id=?,published_at=CURRENT_TIMESTAMP WHERE id=? AND status='publishing'").bind(postId,item.id).run();}
+   try{const studio=await env.DB.prepare("SELECT id FROM users WHERE username='tikbookstudio' COLLATE NOCASE LIMIT 1").first();const postId=crypto.randomUUID();const mediaType=item.media_type==="image"?"image":"video";await env.DB.prepare("INSERT INTO posts(id,user_id,body,media_key,media_type,visibility,comment_permission) VALUES(?,?,?,?,?,'public','everyone')").bind(postId,studio?.id||item.owner_id,item.caption,item.video_url,mediaType).run();await env.DB.prepare("UPDATE auto_content_queue SET status='published',post_id=?,published_at=CURRENT_TIMESTAMP WHERE id=? AND status='publishing'").bind(postId,item.id).run();}
    catch(error){console.error('AUTO_PUBLISH_FAILED',item.id,error?.message||error);await env.DB.prepare("UPDATE auto_content_queue SET status='scheduled' WHERE id=? AND status='publishing'").bind(item.id).run();}
   }
  },
@@ -776,18 +776,19 @@ export default {
 }
 if(path==="/api/admin/auto-content"&&request.method==="GET"){
  const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
- const rows=await env.DB.prepare("SELECT id,caption,video_url,scheduled_at,status,post_id,created_at,published_at FROM auto_content_queue WHERE owner_id=? ORDER BY scheduled_at ASC LIMIT 40").bind(user.id).all();
+ const rows=await env.DB.prepare("SELECT id,caption,video_url,media_type,scheduled_at,status,post_id,created_at,published_at FROM auto_content_queue WHERE owner_id=? ORDER BY scheduled_at ASC LIMIT 40").bind(user.id).all();
  return json({ok:true,items:rows.results||[]},200,corsHeaders);
 }
 if(path==="/api/admin/auto-content"&&request.method==="POST"){
  const user=await authenticatedUser(request,env);if(!user||user.id!=="d739dc27-0117-454f-9472-ff7eb1cf9458")return json({ok:false,error:"Admin access required"},403,corsHeaders);
  let body;try{body=await request.json()}catch{return json({ok:false,error:"Invalid request"},400,corsHeaders)}
- const videoUrl=String(body.videoUrl||"").trim(),caption=String(body.caption||"").trim().slice(0,2000),scheduledAt=String(body.scheduledAt||"").trim(),time=Date.parse(scheduledAt);
- let videoPath="";try{const parsed=new URL(videoUrl);if(parsed.protocol==="https:")videoPath=parsed.pathname.toLowerCase()}catch{}
- if(!videoPath.endsWith(".mp4")&&!videoPath.endsWith(".webm")&&!videoPath.endsWith(".mov"))return json({ok:false,error:"Use a direct HTTPS video link ending in .mp4, .webm or .mov"},400,corsHeaders);
+ const mediaUrl=String(body.mediaUrl||body.videoUrl||"").trim(),caption=String(body.caption||"").trim().slice(0,2000),scheduledAt=String(body.scheduledAt||"").trim(),time=Date.parse(scheduledAt);
+ let mediaPath="";try{const parsed=new URL(mediaUrl);if(parsed.protocol==="https:")mediaPath=parsed.pathname.toLowerCase()}catch{}
+ const mediaType=/\\.(mp4|webm|mov)$/i.test(mediaPath)?"video":/\\.(jpg|jpeg|png|webp|gif)$/i.test(mediaPath)?"image":"";
+ if(!mediaType)return json({ok:false,error:"Use a direct HTTPS image (JPG, PNG, WEBP) or video (MP4, WEBM, MOV) URL."},400,corsHeaders);
  if(!Number.isFinite(time)||time<Date.now()-60000||time>Date.now()+30*86400000)return json({ok:false,error:"Choose a valid time within the next 30 days"},400,corsHeaders);
- const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO auto_content_queue(id,owner_id,caption,video_url,scheduled_at,status) VALUES(?,?,?,?,?,?)").bind(id,user.id,caption,videoUrl,new Date(time).toISOString(),"scheduled").run();
- return json({ok:true,item:{id,caption,video_url:videoUrl,scheduled_at:new Date(time).toISOString(),status:"scheduled"}},201,corsHeaders);
+ const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO auto_content_queue(id,owner_id,caption,video_url,media_type,scheduled_at,status) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,caption,mediaUrl,mediaType,new Date(time).toISOString(),"scheduled").run();
+ return json({ok:true,item:{id,caption,video_url:mediaUrl,media_type:mediaType,scheduled_at:new Date(time).toISOString(),status:"scheduled"}},201,corsHeaders);
 }
    if(path==="/api/admin/platform-overview"&&request.method==="GET"){
     const user=await authenticatedUser(request,env);
