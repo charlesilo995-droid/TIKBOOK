@@ -911,7 +911,7 @@ if(path.startsWith("/api/live/rooms/")&&request.method==="PATCH"){
    }
    if(path==="/api/uploads/media"&&request.method==="POST"){
     const user=await authenticatedUser(request,env);if(!user)return json({ok:false,error:"Sign in before uploading media"},401,corsHeaders);
-    const cloudinary=String(env.CLOUDINARY_URL||"").trim().match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/]+)\/?$/);
+    const cloudinary=String(env.CLOUDINARY_URL||"").trim().replace(/^CLOUDINARY_URL=/i,"").match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/]+)\/?$/);
     if(!cloudinary)return json({ok:false,error:"Cloudinary is not configured. Check the CLOUDINARY_URL setting on tikbook-api."},503,corsHeaders);
     const apiKey=decodeURIComponent(cloudinary[1]),apiSecret=decodeURIComponent(cloudinary[2]),cloudName=cloudinary[3];
     let incoming;try{incoming=await request.formData()}catch{return json({ok:false,error:"Upload form was incomplete. Please choose the file again."},400,corsHeaders)}
