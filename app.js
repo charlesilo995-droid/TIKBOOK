@@ -521,7 +521,7 @@ async function renderDiscover(){
      const tile=el("button","discover-post-tile discover-post-tile-pro");tile.type="button";
      if(p.media_key){
       const m=el(p.media_type==="video"?"video":"img","discover-tile-media");m.src=p.media_key;
-      if(p.media_type==="video"){m.muted=true;m.playsInline=true;m.preload="metadata"}else{m.alt="Post by "+p.display_name;m.loading="lazy"}
+      if(p.media_type==="video"){m.muted=true;m.playsInline=true;m.loop=true;m.autoplay=true;m.preload="metadata";m.setAttribute("aria-label","Video preview by "+p.display_name)}else{m.alt="Post by "+p.display_name;m.loading="lazy"}
       tile.append(m)
      }else tile.append(el("span","discover-tile-copy",(p.body||"").slice(0,140)));
      const overlay=el("span","discover-tile-overlay"),author=el("span","discover-tile-author","@"+p.username),stats=el("span","discover-tile-count","♥ "+Number(p.like_count||0).toLocaleString());
