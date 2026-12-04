@@ -3199,3 +3199,65 @@ body.immersive-home .mobile-nav{
   .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro{right:5px!important;gap:9px!important}
   .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button{width:40px!important;min-width:40px!important;height:42px!important;min-height:42px!important;flex-basis:42px!important}
 }
+
+
+/* TIKBOOK GLOBAL MOBILE WIDTH LOCK — vertical page scrolling only */
+html, body {
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  overflow-x:hidden !important;
+  overscroll-behavior-x:none !important;
+}
+body { touch-action:pan-y pinch-zoom; }
+*, *::before, *::after { box-sizing:border-box; }
+.app-shell, .main-content, .content-grid, .feed-column, .right-column,
+.feed-list, .app-shell > *, main, main > *, section, article,
+#app, #root, .view, .view-container, .page-content {
+  min-width:0 !important;
+  max-width:100% !important;
+}
+img, video, iframe, canvas, svg {
+  max-width:100%;
+}
+button, input, textarea, select {
+  max-width:100%;
+}
+@media (max-width:700px) {
+  html, body, body .app-shell {
+    width:100% !important;
+    max-width:100% !important;
+    overflow-x:hidden !important;
+  }
+  body .app-shell, body .main-content, body .content-grid,
+  body .feed-column, body .right-column, body .feed-list,
+  body .reels-feed-pro, body .discover-grid, body .discover-feed,
+  body .post-card-modern {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+  body.immersive-home .main-content,
+  body.immersive-home .content-grid,
+  body.immersive-home .feed-column,
+  body.immersive-home .feed-list,
+  body.immersive-home .post-card-modern {
+    width:100% !important;
+    max-width:100% !important;
+  }
+  body .content-grid {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  body .reels-feed-pro {
+    overflow-x:hidden !important;
+    touch-action:pan-y pinch-zoom !important;
+  }
+  body .reels-feed-pro .reel-card-pro,
+  body .reels-feed-pro .reel-media-stage {
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+  body * {
+    overflow-wrap:anywhere;
+  }
+}
