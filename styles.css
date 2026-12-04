@@ -3236,3 +3236,11 @@ button, input, textarea, select {
     overflow-wrap:anywhere;
   }
 }
+
+/* Reels: allow the browser's native vertical swipe over the video itself. */
+@media (max-width:700px){
+  #feed.reels-page-feed .reel-media-stage,
+  #feed.reels-page-feed .reel-media-stage video{
+    touch-action:pan-y!important;
+  }
+}
