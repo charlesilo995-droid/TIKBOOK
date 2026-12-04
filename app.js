@@ -568,7 +568,17 @@ async function renderReels(){
    const video=card.querySelector("video.post-media");
    const stage=el("div","reel-media-stage"),details=el("div","reel-details");
    const creator=card.querySelector(".post-head"),caption=card.querySelector(".post-copy,.post-text"),stats=card.querySelector(".post-stats"),actionsReel=card.querySelector(".post-actions"),locationLabel=card.querySelector(".post-location-label");
-   if(video){card.insertBefore(stage,video);stage.append(video)}
+   if(video){
+     const originalMediaStage=video.closest(".post-video-stage");
+     if(originalMediaStage){
+      stage.append(...Array.from(originalMediaStage.childNodes));
+      originalMediaStage.replaceWith(stage);
+     }else{
+      const directChild=[...card.children].find(child=>child===video||child.contains(video));
+      if(directChild){directChild.replaceWith(stage);stage.append(video)}
+      else{stage.append(video);card.append(stage)}
+     }
+    }
    
    const polishIcon=(button,svg,label,count)=>{if(!button)return;button.innerHTML=svg;button.setAttribute("aria-label",label+" · "+Number(count||0).toLocaleString());button.title=label;button.classList.add("reel-reaction-button");button.append(el("span","reel-reaction-label",Number(count||0).toLocaleString()))};
    polishIcon(actionsReel?.querySelector(".like-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10-8.8 10S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',p.liked?"Liked":"Like",p.like_count);
