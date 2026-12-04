@@ -3131,75 +3131,50 @@ body.immersive-home .mobile-nav{
 }
 
 
-/* TIKBOOK REELS — IMMERSIVE MOBILE SCROLL + SNAP */
+/* TIKBOOK REELS — one vertical scroll container (the feed) */
 @media (max-width:700px){
-  .reels-feed-pro{
+  #feed.reels-page-feed{
+    height:calc(100dvh - 126px)!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    scroll-snap-type:y mandatory!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
+  }
+  #feed.reels-page-feed>.reels-list.reels-feed-pro{
     display:flex!important;
     flex-direction:column!important;
     align-items:stretch!important;
-    gap:12px!important;
+    gap:0!important;
     width:100%!important;
-    height:calc(100dvh - 145px)!important;
-    min-height:420px!important;
-    max-height:calc(100dvh - 120px)!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    overscroll-behavior-y:contain!important;
-    scroll-snap-type:y mandatory!important;
-    scroll-padding-top:4px!important;
-    -webkit-overflow-scrolling:touch!important;
-    padding:4px 0 16px!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    scroll-snap-type:none!important;
+    padding:0!important;
   }
-  .reels-feed-pro .reel-card-pro{
+  #feed.reels-page-feed .reel-card-pro{
     flex:0 0 auto!important;
     width:100%!important;
+    height:calc(100dvh - 126px)!important;
     min-height:0!important;
-    margin:0!important;
-    border:0!important;
-    border-radius:12px!important;
+    max-height:none!important;
     scroll-snap-align:start!important;
     scroll-snap-stop:always!important;
-    background:#050507!important;
-    box-shadow:0 8px 28px #0005!important;
   }
-  .reels-feed-pro .reel-media-stage{
-    width:100%!important;
-    height:calc(100dvh - 165px)!important;
-    min-height:420px!important;
-    max-height:820px!important;
-    aspect-ratio:auto!important;
-    background:#050507!important;
-  }
-  .reels-feed-pro .reel-media-stage>video.reel-video-pro{
-    object-fit:contain!important;
-    background:#050507!important;
-  }
-  .reels-feed-pro .reel-media-stage::after{
-    content:"";
-    position:absolute;
-    z-index:3;
-    inset:0;
-    pointer-events:none;
-    background:linear-gradient(180deg,rgba(0,0,0,.24),transparent 24%,transparent 68%,rgba(0,0,0,.28));
-  }
-  .reels-feed-pro .reel-media-stage>.reel-details,
-  .reels-feed-pro .reel-media-stage>.reel-track-name{
-    z-index:6!important;
-  }
-  .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro{
-    z-index:10!important;
-  }
-  .reels-feed-pro .reel-media-stage>.reel-sound-toggle{
-    z-index:11!important;
+  #feed.reels-page-feed .reel-media-stage{
+    max-width:100%!important;
+    min-width:0!important;
   }
 }
 @media (max-width:380px){
-  .reels-feed-pro{height:calc(100dvh - 132px)!important}
-  .reels-feed-pro .reel-media-stage{height:calc(100dvh - 152px)!important;min-height:390px!important}
-  .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro{right:5px!important;gap:9px!important}
-  .reels-feed-pro .reel-media-stage>.post-actions.reel-actions-pro>button{width:40px!important;min-width:40px!important;height:42px!important;min-height:42px!important;flex-basis:42px!important}
+  #feed.reels-page-feed{height:calc(100dvh - 126px)!important}
+  #feed.reels-page-feed .reel-card-pro{height:calc(100dvh - 126px)!important}
 }
-
 
 /* TIKBOOK GLOBAL MOBILE WIDTH LOCK — vertical page scrolling only */
 html, body {
