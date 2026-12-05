@@ -560,7 +560,7 @@ async function renderReels(){
  window.__tikbookReelObservers?.forEach(o=>o.disconnect());window.__tikbookReelObservers=[];
  feed.replaceChildren(el("p","muted","Loading videos…"));
  try{
-  const d=await api("/api/reels?refresh="+Date.now()),reels=d.reels||[];feed.replaceChildren();
+  const d=await api("/api/reels?refresh="+Date.now()),reels=d.reels||[];if(currentView!=="reels")return;feed.replaceChildren();
   const creatorCount=new Set(reels.map(reel=>reel.user_id)).size;
   feed.append(el("p","reels-feed-info",(d.personalized?"PERSONALISED FOR YOU · ":"DISCOVER · ")+reels.length+" videos from "+creatorCount+" creators"));
   if(!reels.length){
@@ -593,7 +593,7 @@ async function renderReels(){
    polishIcon(actionsReel?.querySelector(".share-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',"Share",p.share_count);
    polishIcon(actionsReel?.querySelector(".bookmark-button"),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',p.bookmarked?"Saved":"Save",p.save_count);
    if(creator)details.append(creator);if(caption)details.append(caption);if(locationLabel)details.append(locationLabel);if(stats)details.append(stats);
-   if(stage){stage.append(details);if(actionsReel)stage.append(actionsReel)}else{card.insertBefore(details,card.querySelector(".comments-panel")||null);if(actionsReel)card.insertBefore(actionsReel,card.querySelector(".comments-panel")||null)}
+   if(stage){stage.append(details);if(actionsReel)stage.append(actionsReel)}else{const anchor=card.querySelector(".comments-panel");if(anchor&&anchor.parentNode===card){card.insertBefore(details,anchor);if(actionsReel&&actionsReel.parentNode===card)card.insertBefore(actionsReel,anchor);else if(actionsReel)card.append(actionsReel)}else{card.append(details);if(actionsReel)card.append(actionsReel)}}
    if(video){
     if(p.sound_name||p.sound_url){const track=el("div","reel-track-name","♫  "+(p.sound_name||"Original sound"));track.setAttribute("aria-label","Soundtrack "+(p.sound_name||"Original sound"));stage.append(track)}
     video.classList.add("reel-video-pro");video.muted=true;video.loop=true;video.playsInline=true;video.preload=index<2?"auto":"metadata";video.controls=true;
