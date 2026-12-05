@@ -3244,3 +3244,73 @@ button, input, textarea, select {
     touch-action:pan-y!important;
   }
 }
+
+
+/* Clean social post card + compact inline engagement actions */
+.post-card-modern{
+  background:#121215!important;
+  border-bottom:1px solid rgba(255,255,255,.08)!important;
+  padding:16px!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif!important;
+}
+.demo-badge,.illustrative-stats-box,.demo-post-label,.demo-engagement-preview{
+  display:none!important;
+}
+.post-actions-modern{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:clamp(8px,2.5vw,20px)!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:12px 0 0!important;
+  margin-top:12px!important;
+  border-top:1px solid rgba(255,255,255,.06)!important;
+  overflow:hidden!important;
+}
+.post-actions-modern button{
+  display:inline-flex!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-direction:row!important;
+  gap:6px!important;
+  padding:4px 0!important;
+  border:0!important;
+  background:transparent!important;
+  color:#a1a1aa!important;
+  font-size:18px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  cursor:pointer!important;
+  transition:transform .15s ease,color .15s ease!important;
+}
+.post-actions-modern button:active{transform:scale(.92)!important}
+.post-actions-modern .like-button{order:1}
+.post-actions-modern .comment-button{order:2}
+.post-actions-modern .repost-button{order:3}
+.post-actions-modern .share-button{order:4}
+.post-actions-modern .bookmark-button{order:5}
+.post-actions-modern .post-options-button{order:6;margin-left:auto!important;flex:0 0 auto!important}
+.post-actions-modern .like-button.liked{color:#ff2e55!important}
+.post-actions-modern button .action-count{
+  display:inline-block!important;
+  color:inherit!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;
+}
+.post-stats-modern .like-total,
+.post-stats-modern .comment-count{display:none!important}
+.post-stats-modern{padding:3px 0!important}
+.post-stats-modern .view-total{font-size:11px!important;color:#a1a1aa!important}
+@media(max-width:380px){
+  .post-card-modern{padding:13px!important}
+  .post-actions-modern{gap:7px!important}
+  .post-actions-modern button{gap:4px!important;font-size:16px!important}
+  .post-actions-modern button .action-count{font-size:10px!important}
+}
