@@ -20,7 +20,7 @@ This repository is the source-code and documentation home for TIKBOOK.
 | Website | Cloudflare Worker `tikbook-web` | Serves the frontend files |
 | API | Cloudflare Worker `tikbook-api` | Authentication, profiles, posts, social actions, messaging, marketplace and related APIs |
 | Database | Cloudflare D1 `tikbook-db` | User accounts, posts, stories, messages, products, shops and other application records |
-| User media | ImageKit endpoint configured in Cloudflare | Uploaded profile images, photos and videos |
+| User media | Cloudinary via the Cloudflare `CLOUDINARY_URL` secret | Uploaded profile images, photos and videos |
 | Source control | GitHub `charlesilo995-droid/TIKBOOK`, branch `main` | Version history for code and documentation |
 
 The Cloudflare Worker named `tikbook` is also present in the account. The current website URL is served by `tikbook-web`; do not assume the older `tikbook` Worker is the active website without checking its routes and deployment.
@@ -37,9 +37,9 @@ GitHub contains the application source code and schema definitions. It does **no
 ## Rebuild and deployment notes
 
 1. Clone this repository and use the `main` branch.
-2. Configure a Cloudflare Worker named `tikbook-api` with the D1 binding `DB`, AI binding `AI`, and the required secret/config bindings. Set secrets through Cloudflare, not in source files.
+2. Configure a Cloudflare Worker named `tikbook-api` with the D1 binding `DB`, AI binding `AI`, and the required secret bindings. Keep `CLOUDINARY_URL` and `SUPABASE_SECRET_KEY` in Cloudflare secrets, never in source files.
 3. Apply reviewed database migrations only to a new or intentionally migrated database. The schema snapshots are not a command to overwrite production.
-4. Install Wrangler and deploy separately with `npx wrangler deploy --config wrangler.api.toml` and `npx wrangler deploy --config wrangler.web.toml`. Set `IMAGEKIT_PRIVATE_KEY` and `TIKBOOK_2FA_KEY` as Cloudflare secrets before deploying the API. The frontend Worker is `tikbook-web`.
+4. Regenerate the frontend bundle with `node scripts/build-web-worker.mjs`, then install Wrangler and deploy separately with `npx wrangler deploy --config wrangler.api.toml` and `npx wrangler deploy --config wrangler.web.toml`. Set `CLOUDINARY_URL` and `SUPABASE_SECRET_KEY` as Cloudflare secrets before deploying the API. The frontend Worker is `tikbook-web`.
 5. Keep uploaded media in ImageKit unless a separately planned media migration is performed.
 
 ## Current scope
