@@ -17,6 +17,3 @@ database_id = "3a63850b-a872-440b-9689-b6294c5c1105"
 # wrangler secret put CLOUDINARY_URL --config wrangler.api.toml
 # wrangler secret put SUPABASE_SECRET_KEY --config wrangler.api.toml
 
-# Set these in Cloudflare as Worker secrets; never place values here:
-# wrangler secret put IMAGEKIT_PRIVATE_KEY --config wrangler.api.toml
-# wrangler secret put TIKBOOK_2FA_KEY --config wrangler.api.toml
