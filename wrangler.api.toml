@@ -10,10 +10,12 @@ binding = "AI"
 binding = "DB"
 database_name = "tikbook-db"
 database_id = "3a63850b-a872-440b-9689-b6294c5c1105"
-
-[vars]
-IMAGEKIT_PUBLIC_KEY = "public_cfGip1g5jIHQv8X9+eTPanJZcZE="
-IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/forgkxdtn"
+ 
+# Media uploads are handled by Cloudinary through a secret binding.
+# Optional Supabase integration also uses a secret binding.
+# Set or update secrets with:
+# wrangler secret put CLOUDINARY_URL --config wrangler.api.toml
+# wrangler secret put SUPABASE_SECRET_KEY --config wrangler.api.toml
 
 # Set these in Cloudflare as Worker secrets; never place values here:
 # wrangler secret put IMAGEKIT_PRIVATE_KEY --config wrangler.api.toml
